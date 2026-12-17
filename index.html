@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Great+Vibes&family=Inter:wght@400;500;600&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg: #050505;
@@ -102,7 +102,23 @@
             100% { transform: translate3d(var(--sway), 108vh, 0) rotate(320deg); opacity: 0; }
         }
 
-        /* 6-Scene 3D Cinematic Winter Overlay (Unlocked after Final Answer) */
+        /* Smooth Black Screen Fade-Out Overlay (Between Final Question & 3D Intro) */
+        #quizFadeOutCurtain {
+            position: fixed;
+            inset: 0;
+            background: #020409;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 110;
+            transition: opacity 1.15s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: opacity;
+        }
+        #quizFadeOutCurtain.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* 7-Scene 3D Cinematic Winter Overlay (Unlocked after Final Answer) */
         #threeSceneLayer {
             display: none;
             position: fixed;
@@ -132,7 +148,7 @@
             will-change: opacity;
         }
 
-        /* Transparent Glass "Open Gallery" Button (Appears above footer after all 6 scenes finish) */
+        /* Transparent Glass "Open Gallery" Button (Appears above footer after all 7 scenes finish) */
         #openGalleryWrap {
             position: fixed;
             bottom: 66px;
@@ -666,8 +682,9 @@
 
     <div class="bg-simple"></div>
     <div id="flowersLayer"></div>
+    <div id="quizFadeOutCurtain"></div>
 
-    <!-- 6-SCENE 3D WINTER SNOWFALL OVERLAY (UNLOCKED AFTER FINAL ANSWER) -->
+    <!-- 7-SCENE 3D WINTER SNOWFALL OVERLAY (UNLOCKED AFTER FINAL ANSWER FADE-OUT) -->
     <div id="threeSceneLayer">
         <canvas id="sceneCanvas"></canvas>
         <div class="cinematic-vignette"></div>
@@ -1215,6 +1232,7 @@
         let lockoutInterval = null;
         let adminTrickWrongCount = 0;
         let q5HelpUnlocked = false;
+        let isLaunching3D = false;
 
         function startQuizFlow() {
             ensureMusicPlays();
@@ -1423,19 +1441,39 @@
             }
         });
 
-        // --- 6-SCENE 3D WINTER CINEMATIC ENGINE (LAUNCHES ON FINAL ANSWER) ---
+        // --- 7-SCENE 3D WINTER CINEMATIC ENGINE (QUIZ FADE-OUT -> 1s 3D FADE-IN INTRO) ---
         let scene3DInitialized = false;
         let scene3DResizeHandler = null;
 
-        function launch3DScene() {
+        function transitionFromQuizTo3D() {
+            if (isLaunching3D) return;
+            isLaunching3D = true;
             clearLockoutTimer();
+            setControlsDisabled(true);
+
             switchToFinalSceneMusic();
 
-            document.body.classList.add('scene-3d-active');
-            document.getElementById('quizView').style.display = 'none';
-            document.getElementById('flowersLayer').innerHTML = '';
-            document.getElementById('threeSceneLayer').style.display = 'block';
+            // Step 1: Smoothly fade OUT quiz screen to pure black
+            const curtain = document.getElementById('quizFadeOutCurtain');
+            curtain.classList.add('active');
 
+            // Step 2: Once pure black, launch 3D scene with smooth 1-second fade-in intro
+            setTimeout(() => {
+                document.body.classList.add('scene-3d-active');
+                document.getElementById('quizView').style.display = 'none';
+                document.getElementById('flowersLayer').innerHTML = '';
+                document.getElementById('threeSceneLayer').style.display = 'block';
+                document.getElementById('fadeOverlay').style.opacity = '1';
+
+                curtain.style.transition = 'none';
+                curtain.classList.remove('active');
+                curtain.style.opacity = '0';
+
+                launch3DScene();
+            }, 1220);
+        }
+
+        function launch3DScene() {
             if (scene3DInitialized) {
                 if (scene3DResizeHandler) scene3DResizeHandler();
                 return;
@@ -1449,10 +1487,10 @@
             const BG_COLOR = new THREE.Color(0x16253e);
             const scene = new THREE.Scene();
             scene.background = BG_COLOR;
-            scene.fog = new THREE.FogExp2(0x182842, 0.028);
+            // Balanced atmospheric winter fog so distant house stays rich & full-color
+            scene.fog = new THREE.FogExp2(0x182842, 0.0195);
 
-            // Near plane set to 0.12 for crisp depth precision (zero glitch / Z-fighting)
-            const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.12, 160);
+            const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.12, 190);
 
             const renderer = new THREE.WebGLRenderer({
                 canvas: canvas,
@@ -1464,10 +1502,10 @@
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.22;
+            renderer.toneMappingExposure = 1.2;
             renderer.outputEncoding = THREE.sRGBEncoding;
 
-            // --- SHALLOW DEPTH-OF-FIELD BOKEH BLUR SETUP (SCENE 2 HALF-VISIBLE BLURRED HOUSE) ---
+            // --- SHALLOW DEPTH-OF-FIELD BOKEH BLUR SETUP (SCENE 2 & SCENE 7) ---
             let rtW = Math.max(1, Math.floor(window.innerWidth * 0.5));
             let rtH = Math.max(1, Math.floor(window.innerHeight * 0.5));
             const dofRT = new THREE.WebGLRenderTarget(rtW, rtH, {
@@ -1482,8 +1520,8 @@
                 uniforms: {
                     tDiffuse: { value: dofRT.texture },
                     uTexel: { value: new THREE.Vector2(1 / rtW, 1 / rtH) },
-                    uRadius: { value: 4.5 },
-                    uExposure: { value: 1.22 }
+                    uRadius: { value: 4.4 },
+                    uExposure: { value: 1.2 }
                 },
                 vertexShader: `
                     varying vec2 vUv;
@@ -1532,7 +1570,7 @@
             });
             dofQuadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), dofBlurMat));
 
-            // --- PROCEDURAL PBR TEXTURES ---
+            // --- PROCEDURAL ENVIRONMENT PBR TEXTURES ---
             function createTwilightSkyTexture() {
                 const c = document.createElement('canvas');
                 c.width = 512;
@@ -1567,7 +1605,7 @@
             }
 
             const skyDome = new THREE.Mesh(
-                new THREE.SphereGeometry(125, 24, 16),
+                new THREE.SphereGeometry(150, 24, 16),
                 new THREE.MeshBasicMaterial({ map: createTwilightSkyTexture(), side: THREE.BackSide, fog: false })
             );
             scene.add(skyDome);
@@ -1597,7 +1635,7 @@
                     const r = 40 + Math.random() * 130;
                     const isHigh = Math.random() > 0.42;
                     const cg = cCtx.createRadialGradient(x, y, 5, x, y, r);
-                    cg.addColorStop(0, isHigh ? 'rgba(240, 246, 255, 0.72)' : 'rgba(135, 160, 194, 0.44)');
+                    cg.addColorStop(0, isHigh ? 'rgba(240, 246, 255, 0.74)' : 'rgba(135, 160, 194, 0.44)');
                     cg.addColorStop(1, 'rgba(200, 214, 232, 0)');
                     cCtx.fillStyle = cg;
                     cCtx.beginPath();
@@ -1623,40 +1661,40 @@
                     ctx.stroke();
                 }
 
-                drawRoadPass(cCtx, 250, 'rgba(132, 98, 74, 0.55)');
-                drawRoadPass(cCtx, 175, 'rgba(116, 82, 58, 0.78)');
-                drawRoadPass(rCtx, 190, 'rgba(78, 78, 78, 0.72)');
+                drawRoadPass(cCtx, 240, 'rgba(132, 98, 74, 0.42)');
+                drawRoadPass(cCtx, 165, 'rgba(116, 82, 58, 0.62)');
+                drawRoadPass(rCtx, 190, 'rgba(84, 84, 84, 0.72)');
                 drawRoadPass(bCtx, 180, 'rgba(90, 90, 90, 0.6)');
 
                 [-42, 42].forEach((offset) => {
-                    cCtx.strokeStyle = 'rgba(72, 50, 36, 0.72)';
-                    cCtx.lineWidth = 34;
+                    cCtx.strokeStyle = 'rgba(72, 50, 36, 0.62)';
+                    cCtx.lineWidth = 30;
                     cCtx.beginPath();
                     cCtx.moveTo(size * 0.45 + offset, size);
                     cCtx.bezierCurveTo(size * 0.47 + offset, size * 0.68, size * 0.51 + offset, size * 0.4, size * 0.56 + offset, 0);
                     cCtx.stroke();
 
-                    rCtx.strokeStyle = 'rgba(26, 26, 26, 0.9)';
-                    rCtx.lineWidth = 28;
+                    rCtx.strokeStyle = 'rgba(30, 30, 30, 0.88)';
+                    rCtx.lineWidth = 26;
                     rCtx.beginPath();
                     rCtx.moveTo(size * 0.45 + offset, size);
                     rCtx.bezierCurveTo(size * 0.47 + offset, size * 0.68, size * 0.51 + offset, size * 0.4, size * 0.56 + offset, 0);
                     rCtx.stroke();
 
                     bCtx.strokeStyle = 'rgba(40, 40, 40, 0.85)';
-                    bCtx.lineWidth = 30;
+                    bCtx.lineWidth = 28;
                     bCtx.beginPath();
                     bCtx.moveTo(size * 0.45 + offset, size);
                     bCtx.bezierCurveTo(size * 0.47 + offset, size * 0.68, size * 0.51 + offset, size * 0.4, size * 0.56 + offset, 0);
                     bCtx.stroke();
                 });
 
-                for (let i = 0; i < 65; i++) {
-                    const x = size * 0.36 + Math.random() * (size * 0.3);
+                for (let i = 0; i < 80; i++) {
+                    const x = size * 0.34 + Math.random() * (size * 0.34);
                     const y = Math.random() * size;
-                    const rx = 14 + Math.random() * 40;
-                    const ry = 22 + Math.random() * 64;
-                    cCtx.fillStyle = Math.random() > 0.42 ? 'rgba(225, 235, 248, 0.48)' : 'rgba(92, 66, 48, 0.35)';
+                    const rx = 16 + Math.random() * 44;
+                    const ry = 24 + Math.random() * 68;
+                    cCtx.fillStyle = Math.random() > 0.36 ? 'rgba(232, 240, 250, 0.56)' : 'rgba(92, 66, 48, 0.3)';
                     cCtx.beginPath();
                     cCtx.ellipse(x, y, rx, ry, (Math.random() - 0.5) * 0.4, 0, Math.PI * 2);
                     cCtx.fill();
@@ -1665,7 +1703,7 @@
                 for (let i = 0; i < 14000; i++) {
                     const x = Math.random() * size;
                     const y = Math.random() * size;
-                    cCtx.fillStyle = Math.random() > 0.45 ? 'rgba(255,255,255,0.14)' : 'rgba(55,44,36,0.12)';
+                    cCtx.fillStyle = Math.random() > 0.45 ? 'rgba(255,255,255,0.16)' : 'rgba(55,44,36,0.1)';
                     cCtx.fillRect(x, y, 2, 2);
                     bCtx.fillStyle = Math.random() > 0.5 ? 'rgba(220,220,220,0.14)' : 'rgba(60,60,60,0.14)';
                     bCtx.fillRect(x, y, 2, 2);
@@ -1678,7 +1716,7 @@
                 [map, roughnessMap, bumpMap].forEach((t) => {
                     t.wrapS = THREE.RepeatWrapping;
                     t.wrapT = THREE.RepeatWrapping;
-                    t.repeat.set(2.2, 2.2);
+                    t.repeat.set(2.6, 2.6);
                 });
                 return { map, roughnessMap, bumpMap };
             }
@@ -1736,70 +1774,6 @@
                 [map, bumpMap].forEach((t) => {
                     t.wrapS = THREE.RepeatWrapping;
                     t.wrapT = THREE.RepeatWrapping;
-                });
-                return { map, bumpMap };
-            }
-
-            function createKhaprailPBRMaps() {
-                const c = document.createElement('canvas');
-                const b = document.createElement('canvas');
-                c.width = b.width = 512;
-                c.height = b.height = 512;
-                const cCtx = c.getContext('2d');
-                const bCtx = b.getContext('2d');
-
-                cCtx.fillStyle = '#4e2416';
-                cCtx.fillRect(0, 0, 512, 512);
-                bCtx.fillStyle = '#252525';
-                bCtx.fillRect(0, 0, 512, 512);
-
-                const cols = 18;
-                const rows = 15;
-                const colW = 512 / cols;
-                const rowH = 512 / rows;
-
-                for (let r = 0; r < rows; r++) {
-                    for (let col = 0; col < cols; col++) {
-                        const x = col * colW;
-                        const y = r * rowH;
-                        const shade = Math.floor(Math.random() * 22 - 11);
-
-                        const cg = cCtx.createLinearGradient(x, y, x + colW, y);
-                        cg.addColorStop(0.0, `rgb(${78 + shade}, ${36 + shade}, ${24 + shade})`);
-                        cg.addColorStop(0.45, `rgb(${182 + shade}, ${94 + shade}, ${62 + shade})`);
-                        cg.addColorStop(0.78, `rgb(${144 + shade}, ${70 + shade}, ${44 + shade})`);
-                        cg.addColorStop(1.0, `rgb(${56 + shade}, ${25 + shade}, ${16 + shade})`);
-                        cCtx.fillStyle = cg;
-                        cCtx.fillRect(x + 1, y + 1, colW - 2, rowH - 3);
-
-                        const bg = bCtx.createLinearGradient(x, y, x + colW, y);
-                        bg.addColorStop(0.0, '#303030');
-                        bg.addColorStop(0.5, '#f0f0f0');
-                        bg.addColorStop(1.0, '#282828');
-                        bCtx.fillStyle = bg;
-                        bCtx.fillRect(x + 1, y + 1, colW - 2, rowH - 4);
-
-                        const snowFactor = Math.max(0.18, 0.85 - (r / rows) * 0.65);
-                        if (Math.random() < snowFactor) {
-                            const alpha = 0.42 + snowFactor * 0.48;
-                            cCtx.fillStyle = `rgba(232, 240, 250, ${alpha.toFixed(2)})`;
-                            cCtx.fillRect(x + 2, y + 2, colW - 4, rowH * (0.36 + snowFactor * 0.25));
-                        }
-
-                        cCtx.fillStyle = 'rgba(20, 8, 4, 0.65)';
-                        cCtx.fillRect(x, y + rowH - 4, colW, 4);
-                        bCtx.fillStyle = '#080808';
-                        bCtx.fillRect(x, y + rowH - 4, colW, 4);
-                    }
-                }
-
-                const map = new THREE.CanvasTexture(c);
-                const bumpMap = new THREE.CanvasTexture(b);
-                map.encoding = THREE.sRGBEncoding;
-                [map, bumpMap].forEach((t) => {
-                    t.wrapS = THREE.RepeatWrapping;
-                    t.wrapT = THREE.RepeatWrapping;
-                    t.repeat.set(2.8, 2.2);
                 });
                 return { map, bumpMap };
             }
@@ -1879,6 +1853,141 @@
                 return tex;
             }
 
+            // Realistic Drooping Mango Leaf Cluster Texture (Aam Ke Patte — long pointed leaves + light winter frost)
+            function createMangoLeafClusterTexture() {
+                const c = document.createElement('canvas');
+                c.width = 512;
+                c.height = 512;
+                const ctx = c.getContext('2d');
+                ctx.clearRect(0, 0, 512, 512);
+
+                const cx = 256;
+                const cy = 195;
+
+                // Draw 22 radiating long slender mango leaves (drooping outward like a real Indian mango tree!)
+                const leafPalette = [
+                    ['#12381c', '#1e542b', '#2c6e3b'],
+                    ['#164221', '#256132', '#357a44'],
+                    ['#0e2d17', '#1a4a25', '#276335'],
+                    ['#1c4824', '#2c6936', '#3d8248'],
+                    ['#3b3b1e', '#59522a', '#706035'] // Occasional subtle bronze-olive mango flush leaf
+                ];
+
+                for (let i = 0; i < 24; i++) {
+                    const baseAngle = (i / 24) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+                    const len = 128 + Math.random() * 88;
+                    const wid = 21 + Math.random() * 11;
+                    const pal = leafPalette[i % 9 === 0 ? 4 : i % 4];
+
+                    ctx.save();
+                    ctx.translate(cx + (Math.random() - 0.5) * 44, cy + (Math.random() - 0.5) * 44);
+                    // Gravity droop bias so leaves hang gracefully downward
+                    const droopAng = baseAngle + Math.cos(baseAngle) * 0.28;
+                    ctx.rotate(droopAng);
+
+                    const lg = ctx.createLinearGradient(0, 0, len, 0);
+                    lg.addColorStop(0.0, pal[0]);
+                    lg.addColorStop(0.52, pal[1]);
+                    lg.addColorStop(1.0, pal[2]);
+
+                    // Slender lanceolate mango leaf silhouette
+                    ctx.fillStyle = lg;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(len * 0.28, -wid, len * 0.72, -wid * 0.75, len, 0);
+                    ctx.bezierCurveTo(len * 0.72, wid * 0.75, len * 0.28, wid, 0, 0);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Crisp central pale midrib vein characteristic of mango leaves
+                    ctx.strokeStyle = 'rgba(142, 185, 118, 0.55)';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(4, 0);
+                    ctx.lineTo(len * 0.92, 0);
+                    ctx.stroke();
+
+                    // Light winter snow frost resting on upper-facing leaves
+                    if (Math.sin(droopAng) < 0.15 && Math.random() > 0.35) {
+                        ctx.fillStyle = 'rgba(226, 238, 252, 0.42)';
+                        ctx.beginPath();
+                        ctx.moveTo(len * 0.15, -wid * 0.2);
+                        ctx.bezierCurveTo(len * 0.42, -wid * 0.85, len * 0.74, -wid * 0.58, len * 0.92, -1);
+                        ctx.bezierCurveTo(len * 0.62, -wid * 0.18, len * 0.35, -wid * 0.12, len * 0.15, -wid * 0.2);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+
+                    ctx.restore();
+                }
+
+                const tex = new THREE.CanvasTexture(c);
+                tex.encoding = THREE.sRGBEncoding;
+                return tex;
+            }
+
+            // Realistic Recessed Sneaker Footprint Texture in Snow (Barf Me Step Marks!)
+            function createSnowFootprintTexture() {
+                const c = document.createElement('canvas');
+                c.width = 128;
+                c.height = 256;
+                const ctx = c.getContext('2d');
+                ctx.clearRect(0, 0, 128, 256);
+
+                // Soft raised snowy rim highlight around the edge of the print
+                const rimG = ctx.createRadialGradient(64, 128, 22, 64, 128, 62);
+                rimG.addColorStop(0.0, 'rgba(55, 76, 108, 0.0)');
+                rimG.addColorStop(0.72, 'rgba(235, 244, 255, 0.42)');
+                rimG.addColorStop(1.0, 'rgba(235, 244, 255, 0.0)');
+                ctx.fillStyle = rimG;
+                ctx.beginPath();
+                ctx.ellipse(64, 128, 52, 114, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Sunken dark cool-blue sneaker sole depression
+                function drawRoundedRect(x, y, w, h, r) {
+                    ctx.beginPath();
+                    ctx.moveTo(x + r, y);
+                    ctx.lineTo(x + w - r, y);
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                    ctx.lineTo(x + w, y + h - r);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                    ctx.lineTo(x + r, y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                    ctx.lineTo(x, y + r);
+                    ctx.quadraticCurveTo(x, y, x + r, y);
+                    ctx.closePath();
+                }
+
+                const depG = ctx.createLinearGradient(24, 24, 104, 232);
+                depG.addColorStop(0.0, 'rgba(34, 52, 82, 0.78)');
+                depG.addColorStop(0.55, 'rgba(56, 78, 112, 0.68)');
+                depG.addColorStop(1.0, 'rgba(92, 116, 152, 0.54)');
+                ctx.fillStyle = depG;
+                drawRoundedRect(28, 24, 72, 208, 26);
+                ctx.fill();
+
+                // Subtle sneaker tread lines pressed into the snow
+                ctx.strokeStyle = 'rgba(22, 36, 60, 0.55)';
+                ctx.lineWidth = 5;
+                for (let ty = 52; ty <= 204; ty += 22) {
+                    ctx.beginPath();
+                    ctx.moveTo(36, ty);
+                    ctx.lineTo(92, ty);
+                    ctx.stroke();
+                }
+
+                // Crisp shadowed inner heel & toe lip
+                ctx.strokeStyle = 'rgba(18, 30, 52, 0.65)';
+                ctx.lineWidth = 4;
+                drawRoundedRect(30, 26, 68, 204, 24);
+                ctx.stroke();
+
+                const tex = new THREE.CanvasTexture(c);
+                tex.encoding = THREE.sRGBEncoding;
+                return tex;
+            }
+
             function createSnowflakeTexture() {
                 const c = document.createElement('canvas');
                 c.width = 64;
@@ -1911,26 +2020,33 @@
                 return tex;
             }
 
-            // --- ROBLOX CHARACTER TEXTURES (CONSISTENT FRONT, SIDE & BACK OUTFIT!) ---
+            // --- TRUE-COLOR BAKED ROBLOX OUTFIT TEXTURES (100% LOCKED COLOR IN EVERY SCENE!) ---
             function createRobloxFaceTexture() {
                 const c = document.createElement('canvas');
                 c.width = 256;
                 c.height = 256;
                 const ctx = c.getContext('2d');
 
-                ctx.fillStyle = '#e7be98';
+                const skinG = ctx.createLinearGradient(0, 0, 0, 256);
+                skinG.addColorStop(0.0, '#cca27e');
+                skinG.addColorStop(0.42, '#ddb38e');
+                skinG.addColorStop(0.82, '#d5aa85');
+                skinG.addColorStop(1.0, '#bc916d');
+                ctx.fillStyle = skinG;
                 ctx.fillRect(0, 0, 256, 256);
 
-                const shadeGrad = ctx.createLinearGradient(0, 0, 0, 138);
-                shadeGrad.addColorStop(0, 'rgba(90, 62, 46, 0.34)');
-                shadeGrad.addColorStop(1, 'rgba(90, 62, 46, 0)');
-                ctx.fillStyle = shadeGrad;
-                ctx.fillRect(0, 0, 256, 138);
+                const sideG = ctx.createLinearGradient(0, 0, 256, 0);
+                sideG.addColorStop(0.0, 'rgba(60, 38, 25, 0.22)');
+                sideG.addColorStop(0.18, 'rgba(60, 38, 25, 0)');
+                sideG.addColorStop(0.82, 'rgba(60, 38, 25, 0)');
+                sideG.addColorStop(1.0, 'rgba(60, 38, 25, 0.22)');
+                ctx.fillStyle = sideG;
+                ctx.fillRect(0, 0, 256, 256);
 
                 [72, 184].forEach((cx) => {
                     const bl = ctx.createRadialGradient(cx, 174, 4, cx, 174, 30);
-                    bl.addColorStop(0, 'rgba(206, 134, 112, 0.22)');
-                    bl.addColorStop(1, 'rgba(206, 134, 112, 0)');
+                    bl.addColorStop(0, 'rgba(196, 118, 98, 0.24)');
+                    bl.addColorStop(1, 'rgba(196, 118, 98, 0)');
                     ctx.fillStyle = bl;
                     ctx.beginPath();
                     ctx.arc(cx, 174, 30, 0, Math.PI * 2);
@@ -1938,25 +2054,25 @@
                 });
 
                 function drawEye(cx) {
-                    ctx.fillStyle = '#f6f6f8';
+                    ctx.fillStyle = '#f2f3f7';
                     ctx.beginPath();
                     ctx.ellipse(cx, 146, 28, 17, 0, 0, Math.PI * 2);
                     ctx.fill();
 
-                    ctx.fillStyle = '#101218';
+                    ctx.fillStyle = '#0e1016';
                     ctx.beginPath();
                     ctx.ellipse(cx, 147, 19, 15, 0, 0, Math.PI * 2);
                     ctx.fill();
 
-                    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                    ctx.fillStyle = 'rgba(255,255,255,0.88)';
                     ctx.beginPath();
                     ctx.arc(cx - 7, 142, 3.6, 0, Math.PI * 2);
                     ctx.fill();
 
-                    ctx.fillStyle = '#141418';
+                    ctx.fillStyle = '#111216';
                     ctx.fillRect(cx - 30, 126, 60, 11);
 
-                    ctx.strokeStyle = 'rgba(32, 24, 20, 0.72)';
+                    ctx.strokeStyle = 'rgba(28, 20, 16, 0.72)';
                     ctx.lineWidth = 3;
                     ctx.beginPath();
                     ctx.arc(cx, 146, 26, 0.18 * Math.PI, 0.82 * Math.PI);
@@ -1965,7 +2081,7 @@
                 drawEye(78);
                 drawEye(178);
 
-                ctx.strokeStyle = '#6c4938';
+                ctx.strokeStyle = '#684534';
                 ctx.lineWidth = 4;
                 ctx.lineCap = 'round';
                 ctx.beginPath();
@@ -1980,116 +2096,162 @@
 
             function createRobloxTorsoFrontTexture() {
                 const c = document.createElement('canvas');
-                c.width = 256;
-                c.height = 256;
+                c.width = 512;
+                c.height = 512;
                 const ctx = c.getContext('2d');
 
-                // Charcoal-black open jacket panels
-                ctx.fillStyle = '#1d2028';
-                ctx.fillRect(0, 0, 256, 256);
+                const jGrad = ctx.createLinearGradient(0, 0, 0, 512);
+                jGrad.addColorStop(0.0, '#1f222a');
+                jGrad.addColorStop(0.5, '#171920');
+                jGrad.addColorStop(1.0, '#111318');
+                ctx.fillStyle = jGrad;
+                ctx.fillRect(0, 0, 512, 512);
 
-                // Crisp white inner dress shirt
-                ctx.fillStyle = '#eceef2';
-                ctx.fillRect(72, 0, 112, 244);
+                const sGrad = ctx.createLinearGradient(144, 0, 368, 0);
+                sGrad.addColorStop(0.0, '#c6cbd4');
+                sGrad.addColorStop(0.22, '#e4e7ed');
+                sGrad.addColorStop(0.5, '#eff1f5');
+                sGrad.addColorStop(0.78, '#e4e7ed');
+                sGrad.addColorStop(1.0, '#c6cbd4');
+                ctx.fillStyle = sGrad;
+                ctx.fillRect(144, 0, 224, 488);
 
-                const foldG = ctx.createLinearGradient(72, 0, 184, 0);
-                foldG.addColorStop(0.0, 'rgba(60, 65, 80, 0.28)');
-                foldG.addColorStop(0.25, 'rgba(255, 255, 255, 0)');
-                foldG.addColorStop(0.75, 'rgba(255, 255, 255, 0)');
-                foldG.addColorStop(1.0, 'rgba(60, 65, 80, 0.28)');
-                ctx.fillStyle = foldG;
-                ctx.fillRect(72, 0, 112, 244);
-
-                // White shirt collar flaps
-                ctx.fillStyle = '#f6f7fa';
-                ctx.strokeStyle = '#9aa0ad';
-                ctx.lineWidth = 3;
+                ctx.fillStyle = '#f2f4f8';
+                ctx.strokeStyle = '#9298a6';
+                ctx.lineWidth = 5;
                 ctx.beginPath();
-                ctx.moveTo(72, 0);
-                ctx.lineTo(128, 44);
-                ctx.lineTo(84, 58);
+                ctx.moveTo(144, 0);
+                ctx.lineTo(256, 88);
+                ctx.lineTo(168, 116);
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
 
                 ctx.beginPath();
-                ctx.moveTo(184, 0);
-                ctx.lineTo(128, 44);
-                ctx.lineTo(172, 58);
+                ctx.moveTo(368, 0);
+                ctx.lineTo(256, 88);
+                ctx.lineTo(344, 116);
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
 
-                // Loose black necktie
-                ctx.fillStyle = '#13151a';
+                ctx.fillStyle = '#0e1014';
                 ctx.beginPath();
-                ctx.moveTo(116, 36);
-                ctx.lineTo(140, 36);
-                ctx.lineTo(135, 62);
-                ctx.lineTo(121, 62);
+                ctx.moveTo(232, 72);
+                ctx.lineTo(280, 72);
+                ctx.lineTo(270, 124);
+                ctx.lineTo(242, 124);
                 ctx.closePath();
                 ctx.fill();
                 ctx.beginPath();
-                ctx.moveTo(121, 62);
-                ctx.lineTo(135, 62);
-                ctx.lineTo(146, 206);
-                ctx.lineTo(128, 228);
-                ctx.lineTo(110, 206);
+                ctx.moveTo(242, 124);
+                ctx.lineTo(270, 124);
+                ctx.lineTo(292, 412);
+                ctx.lineTo(256, 456);
+                ctx.lineTo(220, 412);
                 ctx.closePath();
                 ctx.fill();
 
-                // Subtle blue waistband peek at bottom
-                ctx.fillStyle = '#1d6ca8';
-                ctx.fillRect(72, 242, 112, 14);
+                ctx.fillStyle = '#1b649c';
+                ctx.fillRect(144, 484, 224, 28);
 
-                // Jacket lapel vertical seam highlights
-                ctx.fillStyle = '#1d2028';
-                ctx.fillRect(0, 0, 72, 256);
-                ctx.fillRect(184, 0, 72, 256);
-                ctx.fillStyle = 'rgba(255,255,255,0.08)';
-                ctx.fillRect(67, 0, 4, 256);
-                ctx.fillRect(185, 0, 4, 256);
+                ctx.fillStyle = jGrad;
+                ctx.fillRect(0, 0, 144, 512);
+                ctx.fillRect(368, 0, 144, 512);
+                ctx.fillStyle = 'rgba(255,255,255,0.09)';
+                ctx.fillRect(134, 0, 6, 512);
+                ctx.fillRect(372, 0, 6, 512);
 
                 const tex = new THREE.CanvasTexture(c);
                 tex.encoding = THREE.sRGBEncoding;
+                tex.anisotropy = 8;
                 return tex;
             }
 
-            // Detailed matching Jacket Back Texture (keeps outfit visually identical from behind!)
-            function createRobloxTorsoBackTexture() {
-                const c = document.createElement('canvas');
-                c.width = 256;
-                c.height = 256;
-                const ctx = c.getContext('2d');
+            // Stylish Jacket Back Texture with blended calligraphic "Vishal" print
+            const torsoBackCanvas = document.createElement('canvas');
+            torsoBackCanvas.width = 512;
+            torsoBackCanvas.height = 512;
+            const torsoBackTex = new THREE.CanvasTexture(torsoBackCanvas);
+            torsoBackTex.encoding = THREE.sRGBEncoding;
+            torsoBackTex.anisotropy = 8;
 
-                ctx.fillStyle = '#1d2028';
-                ctx.fillRect(0, 0, 256, 256);
+            function drawRobloxTorsoBackTexture() {
+                const ctx = torsoBackCanvas.getContext('2d');
 
-                // White shirt collar peeking cleanly at back of neck
-                ctx.fillStyle = '#eceef2';
-                ctx.fillRect(76, 0, 104, 18);
-                ctx.fillStyle = '#c5cad4';
-                ctx.fillRect(76, 16, 104, 4);
+                const jGrad = ctx.createLinearGradient(0, 0, 0, 512);
+                jGrad.addColorStop(0.0, '#1f222a');
+                jGrad.addColorStop(0.5, '#171920');
+                jGrad.addColorStop(1.0, '#111318');
+                ctx.fillStyle = jGrad;
+                ctx.fillRect(0, 0, 512, 512);
 
-                // Jacket upper shoulder yoke & subtle fabric creases
-                ctx.fillStyle = '#252933';
-                ctx.fillRect(0, 20, 256, 48);
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-                ctx.fillRect(0, 68, 256, 3);
-                ctx.fillRect(126, 68, 4, 162);
+                const sideAO = ctx.createLinearGradient(0, 0, 512, 0);
+                sideAO.addColorStop(0.0, 'rgba(0, 0, 0, 0.32)');
+                sideAO.addColorStop(0.16, 'rgba(0, 0, 0, 0)');
+                sideAO.addColorStop(0.84, 'rgba(0, 0, 0, 0)');
+                sideAO.addColorStop(1.0, 'rgba(0, 0, 0, 0.32)');
+                ctx.fillStyle = sideAO;
+                ctx.fillRect(0, 0, 512, 512);
 
-                // Subtle jacket bottom hem + crisp white shirt hem peeking underneath
-                ctx.fillStyle = '#14161d';
-                ctx.fillRect(0, 224, 256, 12);
                 ctx.fillStyle = '#e5e8ee';
-                ctx.fillRect(28, 236, 200, 14);
-                ctx.fillStyle = '#1d6ca8';
-                ctx.fillRect(58, 248, 140, 8);
+                ctx.fillRect(152, 0, 208, 34);
+                ctx.fillStyle = '#b9c0cc';
+                ctx.fillRect(152, 30, 208, 6);
 
-                const tex = new THREE.CanvasTexture(c);
-                tex.encoding = THREE.sRGBEncoding;
-                return tex;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+                ctx.fillRect(0, 36, 512, 74);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.fillRect(0, 110, 512, 3);
+
+                ctx.save();
+                const textGrad = ctx.createLinearGradient(110, 175, 400, 295);
+                textGrad.addColorStop(0.0, '#c8d0dc');
+                textGrad.addColorStop(0.45, '#eceff5');
+                textGrad.addColorStop(0.8, '#b5bfce');
+                textGrad.addColorStop(1.0, '#8d97a8');
+
+                ctx.font = '400 132px "Great Vibes", "Cormorant Garamond", Georgia, serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+                ctx.fillText('Vishal', 259, 239);
+
+                ctx.fillStyle = textGrad;
+                ctx.fillText('Vishal', 256, 235);
+
+                const lineGrad = ctx.createLinearGradient(125, 0, 387, 0);
+                lineGrad.addColorStop(0.0, 'rgba(185, 195, 210, 0)');
+                lineGrad.addColorStop(0.28, 'rgba(205, 214, 228, 0.65)');
+                lineGrad.addColorStop(0.5, 'rgba(235, 240, 248, 0.85)');
+                lineGrad.addColorStop(0.72, 'rgba(205, 214, 228, 0.65)');
+                lineGrad.addColorStop(1.0, 'rgba(185, 195, 210, 0)');
+                ctx.fillStyle = lineGrad;
+                ctx.fillRect(125, 296, 262, 3);
+
+                ctx.fillStyle = 'rgba(210, 218, 232, 0.68)';
+                ctx.fillRect(254, 307, 4, 20);
+                ctx.fillRect(248, 312, 16, 4);
+                ctx.restore();
+
+                for (let i = 0; i < 1600; i++) {
+                    const x = Math.random() * 512;
+                    const y = 120 + Math.random() * 240;
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(20, 22, 28, 0.22)' : 'rgba(255, 255, 255, 0.04)';
+                    ctx.fillRect(x, y, 2, 2);
+                }
+
+                ctx.fillStyle = '#0e1015';
+                ctx.fillRect(0, 448, 512, 24);
+                ctx.fillStyle = '#e5e8ee';
+                ctx.fillRect(56, 472, 400, 26);
+                ctx.fillStyle = '#1b649c';
+                ctx.fillRect(116, 496, 280, 16);
+
+                torsoBackTex.needsUpdate = true;
             }
+            drawRobloxTorsoBackTexture();
 
             function createRobloxTorsoSideTexture() {
                 const c = document.createElement('canvas');
@@ -2097,14 +2259,15 @@
                 c.height = 256;
                 const ctx = c.getContext('2d');
 
-                ctx.fillStyle = '#1d2028';
+                const jGrad = ctx.createLinearGradient(0, 0, 0, 256);
+                jGrad.addColorStop(0.0, '#1b1e25');
+                jGrad.addColorStop(1.0, '#0f1116');
+                ctx.fillStyle = jGrad;
                 ctx.fillRect(0, 0, 128, 256);
 
-                ctx.fillStyle = '#252933';
-                ctx.fillRect(0, 0, 128, 66);
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
                 ctx.fillRect(62, 0, 3, 232);
-                ctx.fillStyle = '#e5e8ee';
+                ctx.fillStyle = '#dce0e7';
                 ctx.fillRect(18, 236, 92, 14);
 
                 const tex = new THREE.CanvasTexture(c);
@@ -2118,11 +2281,17 @@
                 c.height = 256;
                 const ctx = c.getContext('2d');
 
-                ctx.fillStyle = '#e7be98';
+                const armSkinG = ctx.createLinearGradient(0, 120, 0, 256);
+                armSkinG.addColorStop(0.0, '#caa07c');
+                armSkinG.addColorStop(0.4, '#dbb28d');
+                armSkinG.addColorStop(1.0, '#c69b77');
+                ctx.fillStyle = armSkinG;
                 ctx.fillRect(0, 0, 128, 256);
 
-                // Charcoal-black half sleeve matching torso jacket
-                ctx.fillStyle = '#1d2028';
+                const slvG = ctx.createLinearGradient(0, 0, 0, 128);
+                slvG.addColorStop(0.0, '#1f222a');
+                slvG.addColorStop(1.0, '#13151b');
+                ctx.fillStyle = slvG;
                 ctx.beginPath();
                 ctx.moveTo(0, 0);
                 ctx.lineTo(128, 0);
@@ -2134,12 +2303,13 @@
                 ctx.closePath();
                 ctx.fill();
 
-                ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(0, 122);
-                ctx.lineTo(128, 120);
-                ctx.stroke();
+                const edgeAO = ctx.createLinearGradient(0, 0, 128, 0);
+                edgeAO.addColorStop(0.0, 'rgba(0,0,0,0.22)');
+                edgeAO.addColorStop(0.22, 'rgba(0,0,0,0)');
+                edgeAO.addColorStop(0.78, 'rgba(0,0,0,0)');
+                edgeAO.addColorStop(1.0, 'rgba(0,0,0,0.22)');
+                ctx.fillStyle = edgeAO;
+                ctx.fillRect(0, 0, 128, 256);
 
                 const tex = new THREE.CanvasTexture(c);
                 tex.encoding = THREE.sRGBEncoding;
@@ -2152,26 +2322,35 @@
                 c.height = 256;
                 const ctx = c.getContext('2d');
 
-                // Washed dark charcoal denim (clearly readable in night light)
-                ctx.fillStyle = '#242c2a';
+                const dGrad = ctx.createLinearGradient(0, 0, 0, 256);
+                dGrad.addColorStop(0.0, '#1f2725');
+                dGrad.addColorStop(0.5, '#1b2220');
+                dGrad.addColorStop(1.0, '#131817');
+                ctx.fillStyle = dGrad;
                 ctx.fillRect(0, 0, 256, 256);
 
                 for (let i = 0; i < 5000; i++) {
                     const x = Math.random() * 256;
                     const y = Math.random() * 256;
                     const bright = Math.random() > 0.5;
-                    ctx.fillStyle = bright ? 'rgba(92, 112, 104, 0.25)' : 'rgba(12, 16, 15, 0.3)';
+                    ctx.fillStyle = bright ? 'rgba(84, 102, 95, 0.24)' : 'rgba(8, 11, 10, 0.3)';
                     ctx.fillRect(x, y, 2, 3);
                 }
 
-                // Baggy knee fold seam lines
-                ctx.fillStyle = 'rgba(10, 12, 13, 0.72)';
+                const legAO = ctx.createLinearGradient(0, 0, 256, 0);
+                legAO.addColorStop(0.0, 'rgba(0,0,0,0.28)');
+                legAO.addColorStop(0.2, 'rgba(0,0,0,0)');
+                legAO.addColorStop(0.8, 'rgba(0,0,0,0)');
+                legAO.addColorStop(1.0, 'rgba(0,0,0,0.28)');
+                ctx.fillStyle = legAO;
+                ctx.fillRect(0, 0, 256, 256);
+
+                ctx.fillStyle = 'rgba(8, 10, 11, 0.72)';
                 ctx.fillRect(0, 116, 256, 6);
-                ctx.fillStyle = 'rgba(110, 130, 122, 0.34)';
+                ctx.fillStyle = 'rgba(104, 122, 114, 0.32)';
                 ctx.fillRect(0, 122, 256, 4);
 
-                // Side vertical seam + lower cuff stitching
-                ctx.strokeStyle = 'rgba(120, 140, 132, 0.45)';
+                ctx.strokeStyle = 'rgba(116, 136, 128, 0.45)';
                 ctx.setLineDash([6, 4]);
                 ctx.lineWidth = 2;
                 ctx.beginPath();
@@ -2192,9 +2371,9 @@
                 const ctx = c.getContext('2d');
 
                 function drawPolaroidFrame() {
-                    ctx.fillStyle = '#f4f1ea';
+                    ctx.fillStyle = '#ece9e1';
                     ctx.fillRect(0, 0, 512, 640);
-                    ctx.strokeStyle = 'rgba(0,0,0,0.09)';
+                    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
                     ctx.lineWidth = 4;
                     ctx.strokeRect(2, 2, 508, 636);
                 }
@@ -2208,7 +2387,7 @@
                 ctx.fillRect(32, 32, 448, 492);
 
                 ctx.fillStyle = 'rgba(255,255,255,0.88)';
-                ctx.font = '32px Inter, sans-serif';
+                ctx.font = '32px Montserrat, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText('s  w  e  e  t  i  e', 256, 130);
 
@@ -2266,7 +2445,7 @@
             // Ground Plane
             const groundMaps = createGroundPBRMaps();
             const ground = new THREE.Mesh(
-                new THREE.PlaneGeometry(150, 150),
+                new THREE.PlaneGeometry(200, 200),
                 new THREE.MeshStandardMaterial({
                     map: groundMaps.map,
                     roughnessMap: groundMaps.roughnessMap,
@@ -2280,32 +2459,27 @@
             ground.receiveShadow = true;
             scene.add(ground);
 
-            // --- LIGHTING (BALANCED ACROSS ALL 6 SCENES SO OUTFIT STAYS CONSISTENT) ---
-            const hemiLight = new THREE.HemisphereLight(0x98bbf0, 0x3b3532, 0.95);
+            // --- ENVIRONMENT LIGHTING ---
+            const hemiLight = new THREE.HemisphereLight(0x98bbf0, 0x3b3532, 0.92);
             scene.add(hemiLight);
 
-            const moonLight = new THREE.DirectionalLight(0xc2dcff, 1.08);
+            const moonLight = new THREE.DirectionalLight(0xc2dcff, 1.05);
             moonLight.position.set(-10, 18, 14);
             moonLight.castShadow = true;
             moonLight.shadow.mapSize.width = 1024;
             moonLight.shadow.mapSize.height = 1024;
             moonLight.shadow.camera.near = 1;
-            moonLight.shadow.camera.far = 52;
-            moonLight.shadow.camera.left = -18;
-            moonLight.shadow.camera.right = 18;
-            moonLight.shadow.camera.top = 18;
-            moonLight.shadow.camera.bottom = -18;
+            moonLight.shadow.camera.far = 75;
+            moonLight.shadow.camera.left = -26;
+            moonLight.shadow.camera.right = 26;
+            moonLight.shadow.camera.top = 26;
+            moonLight.shadow.camera.bottom = -26;
             moonLight.shadow.bias = -0.0005;
             scene.add(moonLight);
 
-            const warmAmbientFill = new THREE.PointLight(0xffcb8c, 1.35, 16, 1.5);
-            warmAmbientFill.position.set(2.2, 3.6, 3.8);
+            const warmAmbientFill = new THREE.PointLight(0xffcb8c, 1.15, 16, 1.6);
+            warmAmbientFill.position.set(2.5, 3.8, 3.8);
             scene.add(warmAmbientFill);
-
-            // Soft character-tracking fill & back-rim light (ensures outfit looks identical from front & back!)
-            const charFrontFill = new THREE.PointLight(0xdce9ff, 0.82, 6.5, 1.5);
-            const charBackRim = new THREE.PointLight(0xffe0bd, 0.88, 6.5, 1.5);
-            scene.add(charFrontFill, charBackRim);
 
             // Shared Architectural Materials
             const plasterMaps = createWeatheredPlasterMaps('#edeae2');
@@ -2332,20 +2506,12 @@
                 roughness: 0.48,
                 metalness: 0.1
             });
-            const khaprailMaps = createKhaprailPBRMaps();
-            const khaprailMat = new THREE.MeshStandardMaterial({
-                map: khaprailMaps.map,
-                bumpMap: khaprailMaps.bumpMap,
-                bumpScale: 0.09,
-                roughness: 0.62,
-                metalness: 0.06
-            });
             const ironGateMat = new THREE.MeshStandardMaterial({ color: 0x261512, roughness: 0.42, metalness: 0.7 });
             const woodFrameMat = new THREE.MeshStandardMaterial({ color: 0x6b3a24, roughness: 0.6 });
             const warmWindowGlowMat = new THREE.MeshStandardMaterial({
                 color: 0x4a301a,
                 emissive: 0xffb354,
-                emissiveIntensity: 1.25,
+                emissiveIntensity: 1.3,
                 roughness: 0.3
             });
             const snowMat = new THREE.MeshStandardMaterial({ color: 0xe6effa, roughness: 0.85, metalness: 0.02 });
@@ -2354,7 +2520,7 @@
             const warmGlowTex = createGlowSpriteTexture(255, 186, 102, 0.82);
             const softHazeTex = createGlowSpriteTexture(30, 48, 78, 0.56);
 
-            // --- BARE SNOW-COVERED WINTER TREE (ZERO MANGOES) ---
+            // --- MANGO TREE BESIDE CHARACTER (WITH REALISTIC AAM KE PATTE — ZERO MANGOES!) ---
             const winterTreeGroup = new THREE.Group();
             winterTreeGroup.position.set(-2.55, 0, 1.35);
             scene.add(winterTreeGroup);
@@ -2413,16 +2579,71 @@
                 [new THREE.Vector3(0.15, 3.6, -1.25), new THREE.Vector3(0.75, 4.45, -2.05), 0.05, 0.02]
             ].forEach(([a, b, rb, rt]) => addBranchSegment(winterTreeGroup, a, b, rb, rt, true));
 
+            // Lush 3D Crossed Mango Leaf Bunches (Aam Ke Patte) draped across every branch!
+            const mangoLeafTex = createMangoLeafClusterTexture();
+            const mangoLeafMat = new THREE.MeshStandardMaterial({
+                map: mangoLeafTex,
+                alphaTest: 0.32,
+                side: THREE.DoubleSide,
+                roughness: 0.72,
+                metalness: 0.04
+            });
+
+            function addMangoLeafSpray(x, y, z, scale) {
+                const spray = new THREE.Group();
+                spray.position.set(x, y, z);
+                const planeGeo = new THREE.PlaneGeometry(1.75 * scale, 1.75 * scale);
+
+                // 3 intersecting angled leaf planes create rich 3D volume from every camera angle
+                [
+                    [0.08, 0.0, 0.04],
+                    [-0.08, Math.PI / 3, -0.05],
+                    [0.05, (2 * Math.PI) / 3, 0.06],
+                    [Math.PI * 0.44, 0.2, 0.0] // Canopy cap plane
+                ].forEach(([rx, ry, rz]) => {
+                    const m = new THREE.Mesh(planeGeo, mangoLeafMat);
+                    m.rotation.set(rx, ry, rz);
+                    m.castShadow = true;
+                    spray.add(m);
+                });
+
+                winterTreeGroup.add(spray);
+            }
+
+            [
+                // Right-sweeping overhanging mango branches
+                [1.55, 3.45, -0.18, 1.05],
+                [2.55, 3.85, -0.42, 1.02],
+                [2.25, 3.05, 0.28, 0.88],
+                [3.05, 4.45, -0.52, 0.92],
+                // Lush central & upper mango canopy
+                [0.45, 4.45, 0.05, 1.32],
+                [1.45, 4.95, -0.15, 1.18],
+                [2.32, 5.45, -0.32, 1.02],
+                [-0.45, 5.15, 0.18, 1.25],
+                [-1.32, 5.75, 0.28, 1.08],
+                [0.35, 5.88, -0.08, 1.15],
+                // Left-sweeping mango branches
+                [-1.18, 3.65, 0.28, 1.15],
+                [-2.22, 4.18, 0.45, 1.08],
+                [-1.78, 3.22, -0.32, 0.96],
+                // Back depth canopy
+                [0.18, 3.82, -1.25, 1.1],
+                [0.78, 4.42, -1.92, 0.98],
+                [-0.85, 4.45, -1.15, 1.05],
+                [0.85, 4.15, 0.95, 1.02]
+            ].forEach(([lx, ly, lz, sc]) => addMangoLeafSpray(lx, ly, lz, sc));
+
             const baseSnowMound = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 10), snowMat);
             baseSnowMound.scale.set(1.15, 0.16, 1.05);
             baseSnowMound.position.set(0, 0.02, 0);
             baseSnowMound.receiveShadow = true;
             winterTreeGroup.add(baseSnowMound);
 
-            // --- FULL-COLOR 3D HOUSE (WITH RIGHT-SIDE HALF-VISIBLE MUMTY DOOR) ---
+            // --- FULL-COLOR 3D MAIN HOUSE (FURTHER AWAY + SIDE KHAPRAIL REMOVED!) ---
             const houseGroup = new THREE.Group();
-            houseGroup.position.set(2.35, 0, -10.8);
-            houseGroup.rotation.y = -0.32;
+            houseGroup.position.set(3.9, 0, -22.2);
+            houseGroup.rotation.y = -0.28;
             scene.add(houseGroup);
 
             const mainW = 6.4;
@@ -2484,7 +2705,7 @@
                 new THREE.MeshStandardMaterial({
                     color: 0x3a2016,
                     emissive: 0xffaa4d,
-                    emissiveIntensity: 0.92,
+                    emissiveIntensity: 0.96,
                     roughness: 0.6
                 })
             ));
@@ -2512,20 +2733,20 @@
             const porchGlowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
                 map: warmGlowTex,
                 transparent: true,
-                opacity: 0.85,
+                opacity: 0.88,
                 blending: THREE.AdditiveBlending,
                 depthWrite: false
             }));
             porchGlowSprite.position.set(gateX, 2.6, frontZ + 0.44);
-            porchGlowSprite.scale.set(2.6, 2.6, 1);
+            porchGlowSprite.scale.set(3.0, 3.0, 1);
             houseGroup.add(porchGlowSprite);
 
-            const porchLight = new THREE.PointLight(0xffb45c, 3.6, 14, 1.45);
+            const porchLight = new THREE.PointLight(0xffb45c, 4.2, 18, 1.4);
             porchLight.position.set(gateX, 2.65, frontZ + 0.95);
             houseGroup.add(porchLight);
 
-            const houseFrontWash = new THREE.PointLight(0xffd096, 1.35, 18, 1.4);
-            houseFrontWash.position.set(-0.9, 4.6, frontZ + 3.8);
+            const houseFrontWash = new THREE.PointLight(0xffd096, 1.65, 22, 1.35);
+            houseFrontWash.position.set(-0.9, 4.8, frontZ + 4.4);
             houseGroup.add(houseFrontWash);
 
             const stepsGroup = new THREE.Group();
@@ -2738,64 +2959,13 @@
             tankLid.position.y = 1.26;
             tankGroup.add(tankLid);
 
-            // Attached Right-Side Terracotta Khaprail Room
-            const sideW = 4.6;
-            const sideH = 2.15;
-            const sideD = 4.45;
-            const sideX = mainX + mainW / 2 + sideW / 2 - 0.05;
-            const sideZ = frontZ - sideD / 2 + 0.58;
-
-            const sidePlinth = new THREE.Mesh(new THREE.BoxGeometry(sideW + 0.1, 0.52, sideD + 0.1), brownPlinthMat);
-            sidePlinth.position.set(sideX, 0.26, sideZ);
-            sidePlinth.castShadow = true;
-            sidePlinth.receiveShadow = true;
-            houseGroup.add(sidePlinth);
-
-            const sideWall = new THREE.Mesh(new THREE.BoxGeometry(sideW, sideH - 0.52, sideD), whiteWallMat);
-            sideWall.position.set(sideX, 0.52 + (sideH - 0.52) / 2, sideZ);
-            sideWall.castShadow = true;
-            sideWall.receiveShadow = true;
-            houseGroup.add(sideWall);
-
-            const smallWin = new THREE.Group();
-            smallWin.position.set(sideX + 0.45, 1.38, sideZ + sideD / 2 + 0.025);
-            smallWin.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.04), new THREE.MeshStandardMaterial({ color: 0x1c1715, roughness: 0.8 })));
-            for (let b = -0.14; b <= 0.14; b += 0.14) {
-                const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.54, 6), ironGateMat);
-                bar.position.set(b, 0, 0.025);
-                smallWin.add(bar);
-            }
-            houseGroup.add(smallWin);
-
-            const khaprailRoofGroup = new THREE.Group();
-            khaprailRoofGroup.position.set(sideX + 0.08, sideH + 0.58, sideZ + 0.05);
-            houseGroup.add(khaprailRoofGroup);
-
-            const khaprailFrontSlope = new THREE.Mesh(new THREE.BoxGeometry(sideW + 0.72, 0.14, 3.1), khaprailMat);
-            khaprailFrontSlope.position.set(0, -0.14, 1.15);
-            khaprailFrontSlope.rotation.x = 0.42;
-            khaprailFrontSlope.castShadow = true;
-            khaprailRoofGroup.add(khaprailFrontSlope);
-
-            const khaprailBackSlope = new THREE.Mesh(new THREE.BoxGeometry(sideW + 0.72, 0.14, 2.8), khaprailMat);
-            khaprailBackSlope.position.set(0, -0.05, -0.98);
-            khaprailBackSlope.rotation.x = -0.36;
-            khaprailRoofGroup.add(khaprailBackSlope);
-
-            const ridgeBar = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.14, 0.14, sideW + 0.74, 10),
-                new THREE.MeshStandardMaterial({ color: 0x994a2d, roughness: 0.65 })
-            );
-            ridgeBar.rotation.z = Math.PI / 2;
-            ridgeBar.position.set(0, 0.46, -0.02);
-            khaprailRoofGroup.add(ridgeBar);
-
+            // Subtle dark trees framing behind the standalone main house (no side khaprail room)
             const bgFoliageMat = new THREE.MeshStandardMaterial({ color: 0x1a2e38, roughness: 0.92 });
             [
-                [5.8, 3.4, -4.2, 2.5],
-                [7.5, 2.8, -1.6, 2.1],
-                [2.4, 3.9, -6.2, 2.6],
-                [-6.4, 3.1, -4.6, 2.3]
+                [5.2, 3.4, -4.4, 2.6],
+                [6.6, 2.7, -0.8, 2.2],
+                [2.0, 3.9, -6.5, 2.7],
+                [-6.4, 3.1, -4.6, 2.4]
             ].forEach(([x, y, z, r]) => {
                 const clump = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), bgFoliageMat);
                 clump.position.set(x, y, z);
@@ -2865,28 +3035,28 @@
             }
 
             [
-                [-11.5, -7.2, 0.65, 1.1],
-                [-13.5, -14.5, 0.45, 1.15],
+                [-12.5, -11.5, 0.65, 1.1],
+                [-15.5, -22.5, 0.45, 1.15],
                 [-11.5, 14.5, 0.5, 1.15],
                 [-3.5, 22.0, -0.1, 1.25],
                 [8.5, 19.5, -0.5, 1.15],
                 [15.5, 10.5, -1.0, 1.2],
-                [16.5, -2.5, -1.25, 1.15]
+                [18.5, -8.5, -1.25, 1.15]
             ].forEach(([x, z, r, s]) => addBlurredCottage(x, z, r, s));
 
             [
-                [-9.5, -2.5, 1.35],
+                [-10.5, -4.5, 1.35],
                 [-14.5, 4.5, 1.45],
                 [-7.5, 17.5, 1.45],
                 [4.5, 22.5, 1.5],
                 [12.5, 15.5, 1.4],
                 [14.2, 4.2, 1.35],
-                [-15.5, -19.5, 1.5],
-                [16.5, -16.5, 1.5]
+                [-16.5, -27.5, 1.5],
+                [18.5, -25.5, 1.5]
             ].forEach(([x, z, s]) => addBlurredTree(x, z, s));
 
             [
-                [-7.6, 3.6, -6.4],
+                [-8.2, 3.6, -11.2],
                 [-5.2, 3.8, 12.6],
                 [6.4, 3.8, 14.8]
             ].forEach(([lx, ly, lz]) => {
@@ -2909,15 +3079,15 @@
             const hazeMat = new THREE.SpriteMaterial({
                 map: softHazeTex,
                 transparent: true,
-                opacity: 0.56,
+                opacity: 0.52,
                 depthWrite: false
             });
             [
-                [-9.5, 3.6, -4.0, 22],
+                [-9.5, 3.6, -6.5, 22],
                 [-8.0, 3.8, 15.5, 24],
                 [4.0, 4.0, 17.5, 26],
                 [12.5, 3.6, 9.5, 22],
-                [12.5, 3.8, -4.0, 22]
+                [12.5, 3.8, -6.5, 22]
             ].forEach(([mx, my, mz, ms]) => {
                 const sp = new THREE.Sprite(hazeMat);
                 sp.position.set(mx, my, mz);
@@ -2925,27 +3095,233 @@
                 villageBgGroup.add(sp);
             });
 
-            // --- FIXED BLOCKY ROBLOX CHARACTER (ZERO GLITCH, ZERO ROUND HEAD, CONSISTENT OUTFIT) ---
-            const personGroup = new THREE.Group();
+            // --- SNOW FOOTPRINTS SYSTEM (BARF ME STEP MARKS FOR ARRIVAL & EXIT WALKS!) ---
+            const footprintsGroup = new THREE.Group();
+            scene.add(footprintsGroup);
+
+            const footprintTex = createSnowFootprintTexture();
+            const footprintMat = new THREE.MeshBasicMaterial({
+                map: footprintTex,
+                transparent: true,
+                opacity: 0.84,
+                depthWrite: false,
+                polygonOffset: true,
+                polygonOffsetFactor: -2,
+                polygonOffsetUnits: -2
+            });
+            const footprintGeo = new THREE.PlaneGeometry(0.24, 0.35);
+
             const CHAR_X = -0.62;
-            personGroup.position.set(CHAR_X, 0, 5.4);
+            const WALK_START_Z = 5.4;
+            const WALK_END_Z = 2.0;
+
+            // Arrival footprints (Scene 1 walk from z = 5.4 -> 2.0, facing -Z)
+            const arrivalFootprints = [];
+            const ARRIVAL_STEP_SPACING = 0.52;
+            for (let i = 0; i < 8; i++) {
+                const zPos = WALK_START_Z - i * ARRIVAL_STEP_SPACING;
+                if (zPos < WALK_END_Z + 0.08) break;
+                const isRight = (i % 2 === 0);
+                // Facing -Z (rotY = Math.PI): right foot is at world +X (+0.125), left foot at world -X (-0.125)
+                const xPos = CHAR_X + (isRight ? 0.13 : -0.13);
+                const fp = new THREE.Mesh(footprintGeo, footprintMat);
+                fp.rotation.x = -Math.PI / 2;
+                fp.rotation.z = isRight ? -0.05 : 0.05;
+                fp.position.set(xPos, 0.012, zPos);
+                fp.visible = false;
+                footprintsGroup.add(fp);
+                arrivalFootprints.push({ mesh: fp, triggerZ: zPos - 0.14 });
+            }
+
+            // Exit footprints (Scene 6 & Scene 7 walk away from z = 2.2 -> 18.0, facing +Z)
+            const exitFootprints = [];
+            const EXIT_STEP_SPACING = 0.54;
+            for (let i = 0; i < 30; i++) {
+                const zPos = WALK_END_Z + 0.35 + i * EXIT_STEP_SPACING;
+                const isRight = (i % 2 === 0);
+                // Facing +Z (rotY ≈ 0.04): right foot is at world -X (-0.125), left foot at world +X (+0.125)
+                const xPos = CHAR_X + (isRight ? -0.13 : 0.13);
+                const fp = new THREE.Mesh(footprintGeo, footprintMat);
+                fp.rotation.x = -Math.PI / 2;
+                fp.rotation.z = Math.PI + (isRight ? 0.05 : -0.05);
+                fp.position.set(xPos, 0.012, zPos);
+                fp.visible = false;
+                footprintsGroup.add(fp);
+                exitFootprints.push({ mesh: fp, triggerZ: zPos + 0.12 });
+            }
+
+            function updateFootprintsVisibility(sceneIdx, currentCharZ, exitBaseXOffset = 0) {
+                if (sceneIdx === 0) {
+                    // Reveal arrival prints step-by-step as he walks toward the tree
+                    arrivalFootprints.forEach(item => {
+                        item.mesh.visible = currentCharZ <= item.triggerZ;
+                    });
+                    exitFootprints.forEach(item => { item.mesh.visible = false; });
+                } else if (sceneIdx >= 1 && sceneIdx <= 4) {
+                    // All arrival footprints remain pressed in the snow behind him
+                    arrivalFootprints.forEach(item => { item.mesh.visible = true; });
+                    exitFootprints.forEach(item => { item.mesh.visible = false; });
+                } else {
+                    // Scenes 6 & 7: keep arrival prints + reveal fresh exit prints as he walks away into snow!
+                    arrivalFootprints.forEach(item => { item.mesh.visible = true; });
+                    exitFootprints.forEach((item, idx) => {
+                        const isRight = (idx % 2 === 0);
+                        item.mesh.position.x = CHAR_X + exitBaseXOffset + (isRight ? -0.13 : 0.13);
+                        item.mesh.visible = currentCharZ >= item.triggerZ;
+                    });
+                }
+            }
+
+            // --- SCENE 1 FLOATING 3D EXTRUDED TEXT ("coded by Vishal") ---
+            const text3DCanvasFront = document.createElement('canvas');
+            text3DCanvasFront.width = 768;
+            text3DCanvasFront.height = 384;
+            const text3DTexFront = new THREE.CanvasTexture(text3DCanvasFront);
+            text3DTexFront.encoding = THREE.sRGBEncoding;
+            text3DTexFront.anisotropy = 8;
+
+            const text3DCanvasSide = document.createElement('canvas');
+            text3DCanvasSide.width = 768;
+            text3DCanvasSide.height = 384;
+            const text3DTexSide = new THREE.CanvasTexture(text3DCanvasSide);
+            text3DTexSide.encoding = THREE.sRGBEncoding;
+
+            function draw3DCodedByVishalTextures() {
+                const fCtx = text3DCanvasFront.getContext('2d');
+                fCtx.clearRect(0, 0, 768, 384);
+
+                fCtx.save();
+                fCtx.textAlign = 'center';
+                fCtx.textBaseline = 'middle';
+
+                fCtx.shadowColor = 'rgba(130, 185, 255, 0.72)';
+                fCtx.shadowBlur = 14;
+                fCtx.font = '600 44px "Montserrat", -apple-system, sans-serif';
+                fCtx.fillStyle = '#c8dcff';
+                fCtx.fillText('C O D E D   B Y', 384, 108);
+
+                const divG = fCtx.createLinearGradient(170, 0, 598, 0);
+                divG.addColorStop(0.0, 'rgba(180, 210, 255, 0)');
+                divG.addColorStop(0.5, 'rgba(235, 244, 255, 0.85)');
+                divG.addColorStop(1.0, 'rgba(180, 210, 255, 0)');
+                fCtx.shadowBlur = 6;
+                fCtx.fillStyle = divG;
+                fCtx.fillRect(170, 152, 428, 3);
+
+                const nameG = fCtx.createLinearGradient(0, 165, 0, 315);
+                nameG.addColorStop(0.0, '#ffffff');
+                nameG.addColorStop(0.65, '#e2edff');
+                nameG.addColorStop(1.0, '#a6c4f0');
+                fCtx.shadowColor = 'rgba(145, 198, 255, 0.85)';
+                fCtx.shadowBlur = 22;
+                fCtx.font = '400 166px "Great Vibes", "Cormorant Garamond", Georgia, serif';
+                fCtx.fillStyle = nameG;
+                fCtx.fillText('Vishal', 384, 250);
+                fCtx.restore();
+
+                const sCtx = text3DCanvasSide.getContext('2d');
+                sCtx.clearRect(0, 0, 768, 384);
+                sCtx.save();
+                sCtx.textAlign = 'center';
+                sCtx.textBaseline = 'middle';
+
+                sCtx.font = '600 44px "Montserrat", -apple-system, sans-serif';
+                sCtx.fillStyle = '#5c759e';
+                sCtx.fillText('C O D E D   B Y', 384, 108);
+
+                sCtx.fillStyle = '#4f6991';
+                sCtx.fillRect(170, 152, 428, 3);
+
+                sCtx.font = '400 166px "Great Vibes", "Cormorant Garamond", Georgia, serif';
+                sCtx.fillStyle = '#5c759e';
+                sCtx.fillText('Vishal', 384, 250);
+                sCtx.restore();
+
+                text3DTexFront.needsUpdate = true;
+                text3DTexSide.needsUpdate = true;
+            }
+            draw3DCodedByVishalTextures();
+
+            const text3DGroup = new THREE.Group();
+            const textPlaneGeo = new THREE.PlaneGeometry(1.48, 0.74);
+
+            const EXTRUDE_LAYERS = 13;
+            const EXTRUDE_DEPTH = 0.068;
+            for (let i = 0; i < EXTRUDE_LAYERS; i++) {
+                const frac = i / (EXTRUDE_LAYERS - 1);
+                const shadeCol = new THREE.Color().setRGB(
+                    0.24 + frac * 0.34,
+                    0.34 + frac * 0.40,
+                    0.50 + frac * 0.42
+                );
+                const sliceMat = new THREE.MeshBasicMaterial({
+                    map: text3DTexSide,
+                    color: shadeCol,
+                    transparent: true,
+                    alphaTest: 0.25,
+                    side: THREE.DoubleSide,
+                    fog: false
+                });
+                const sliceMesh = new THREE.Mesh(textPlaneGeo, sliceMat);
+                sliceMesh.position.z = -EXTRUDE_DEPTH * (1 - frac);
+                text3DGroup.add(sliceMesh);
+            }
+
+            const textFrontMesh = new THREE.Mesh(
+                textPlaneGeo,
+                new THREE.MeshBasicMaterial({
+                    map: text3DTexFront,
+                    transparent: true,
+                    depthWrite: false,
+                    side: THREE.DoubleSide,
+                    fog: false
+                })
+            );
+            textFrontMesh.position.z = 0.004;
+            text3DGroup.add(textFrontMesh);
+            scene.add(text3DGroup);
+
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    drawRobloxTorsoBackTexture();
+                    draw3DCodedByVishalTextures();
+                });
+            }
+
+            // --- ROBLOX CHARACTER (100% LOCKED TRUE CONSTANT OUTFIT COLOR ACROSS ALL 7 SCENES) ---
+            function makeLockedColorMat(opts) {
+                const params = { fog: false };
+                if (opts.map) params.map = opts.map;
+                else params.color = opts.color;
+                return new THREE.MeshBasicMaterial(params);
+            }
+
+            const personGroup = new THREE.Group();
+            personGroup.position.set(CHAR_X, 0, WALK_START_Z);
             personGroup.rotation.y = Math.PI;
             scene.add(personGroup);
 
-            const skinMat = new THREE.MeshStandardMaterial({ color: 0xe7be98, roughness: 0.56, metalness: 0.02 });
-            const jacketMat = new THREE.MeshStandardMaterial({ color: 0x1d2028, roughness: 0.65, metalness: 0.08 });
-            const hairBlackMat = new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.62, metalness: 0.14 });
-            const hairStreakMat = new THREE.MeshStandardMaterial({ color: 0xa4aab6, roughness: 0.52, metalness: 0.18 });
-            const capMat = new THREE.MeshStandardMaterial({ color: 0x1b1e26, roughness: 0.58, metalness: 0.16 });
-            const silverMat = new THREE.MeshStandardMaterial({ color: 0xdce2ec, roughness: 0.2, metalness: 0.92 });
-            const sneakerBlackMat = new THREE.MeshStandardMaterial({ color: 0x161820, roughness: 0.52 });
-            const sneakerSoleMat = new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.45 });
+            const skinFrontMat = makeLockedColorMat({ map: createRobloxFaceTexture() });
+            const skinSideMat  = makeLockedColorMat({ color: 0xcda480 });
+            const skinTopMat   = makeLockedColorMat({ color: 0xdab28e });
+            const skinBotMat   = makeLockedColorMat({ color: 0xb08663 });
 
-            const jeansMat = new THREE.MeshStandardMaterial({ map: createBaggyJeansTexture(), roughness: 0.84, metalness: 0.04 });
-            const armSideMat = new THREE.MeshStandardMaterial({ map: createRobloxArmTexture(), roughness: 0.6 });
-            const torsoFrontMat = new THREE.MeshStandardMaterial({ map: createRobloxTorsoFrontTexture(), roughness: 0.64 });
-            const torsoBackMat = new THREE.MeshStandardMaterial({ map: createRobloxTorsoBackTexture(), roughness: 0.64 });
-            const torsoSideMat = new THREE.MeshStandardMaterial({ map: createRobloxTorsoSideTexture(), roughness: 0.64 });
+            const jacketTopMat  = makeLockedColorMat({ color: 0x22262f });
+            const jacketBotMat  = makeLockedColorMat({ color: 0x101217 });
+            const hairBlackMat  = makeLockedColorMat({ color: 0x14161d });
+            const hairBackMat   = makeLockedColorMat({ color: 0x111319 });
+            const hairStreakMat = makeLockedColorMat({ color: 0x9aa2b0 });
+            const capTopMat     = makeLockedColorMat({ color: 0x20242e });
+            const capSideMat    = makeLockedColorMat({ color: 0x181b23 });
+            const silverMat     = makeLockedColorMat({ color: 0xdce4f0 });
+            const sneakerBlackMat = makeLockedColorMat({ color: 0x14161c });
+            const sneakerSoleMat  = makeLockedColorMat({ color: 0xe8ecf2 });
+
+            const jeansMat      = makeLockedColorMat({ map: createBaggyJeansTexture() });
+            const armSideMat    = makeLockedColorMat({ map: createRobloxArmTexture() });
+            const torsoFrontMat = makeLockedColorMat({ map: createRobloxTorsoFrontTexture() });
+            const torsoBackMat  = makeLockedColorMat({ map: torsoBackTex });
+            const torsoSideMat  = makeLockedColorMat({ map: createRobloxTorsoSideTexture() });
 
             const LEG_LENGTH = 0.72;
             function createRobloxLeg(xPos) {
@@ -2955,7 +3331,6 @@
                 const pantBlock = new THREE.Mesh(new THREE.BoxGeometry(0.225, 0.62, 0.24), jeansMat);
                 pantBlock.position.set(0, -0.31, 0);
                 pantBlock.castShadow = true;
-                pantBlock.receiveShadow = true;
                 hipPivot.add(pantBlock);
 
                 const shoeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.075, 0.275), sneakerBlackMat);
@@ -2978,65 +3353,46 @@
             const upperBody = new THREE.Group();
             personGroup.add(upperBody);
 
-            // Consistent Torso (Detailed Front + Matching Back + Side Seams)
             const torsoMesh = new THREE.Mesh(
                 new THREE.BoxGeometry(0.49, 0.62, 0.26),
-                [torsoSideMat, torsoSideMat, jacketMat, jacketMat, torsoFrontMat, torsoBackMat]
+                [torsoSideMat, torsoSideMat, jacketTopMat, jacketBotMat, torsoFrontMat, torsoBackMat]
             );
             torsoMesh.position.set(0, 1.03, 0);
             torsoMesh.castShadow = true;
-            torsoMesh.receiveShadow = true;
             upperBody.add(torsoMesh);
 
-            const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.1, 12), skinMat);
+            const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.1, 12), skinBotMat);
             neckMesh.position.set(0, 1.36, 0);
             upperBody.add(neckMesh);
 
-            // Clean Blocky Roblox Head (ZERO overlapping coplanar faces, ZERO round sphere!)
             const headGroup = new THREE.Group();
             headGroup.position.set(0, 1.56, 0);
             upperBody.add(headGroup);
 
-            const faceMat = new THREE.MeshStandardMaterial({
-                map: createRobloxFaceTexture(),
-                roughness: 0.54,
-                metalness: 0.02
-            });
-
-            // Core head cube spans [-0.19, +0.19] on all axes
             const headBox = new THREE.Mesh(
                 new THREE.BoxGeometry(0.38, 0.38, 0.38),
-                [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat]
+                [skinSideMat, skinSideMat, skinTopMat, skinBotMat, skinFrontMat, skinSideMat]
             );
             headBox.castShadow = true;
-            headBox.receiveShadow = true;
             headGroup.add(headBox);
 
-            // Cleanly Separated Non-Overlapping Layered Hair & Blocky Flat-Top Cap
             const hairGroup = new THREE.Group();
             headGroup.add(hairGroup);
 
-            // Top hair layer sits strictly ABOVE y = 0.19 (bottom at 0.194, top at 0.264)
             const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.42), hairBlackMat);
             hairTop.position.set(0, 0.229, -0.005);
-            hairTop.castShadow = true;
             hairGroup.add(hairTop);
 
-            // Back hair layer sits strictly BEHIND z = -0.19 (front at -0.196, back at -0.256)
-            const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.37, 0.06), hairBlackMat);
+            const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.37, 0.06), hairBackMat);
             hairBack.position.set(0, 0.01, -0.226);
-            hairBack.castShadow = true;
             hairGroup.add(hairBack);
 
-            // Side hair panels sit strictly OUTSIDE x = ±0.19 (inner at ±0.196, outer at ±0.236)
             [-0.216, 0.216].forEach((sx) => {
-                const sideHair = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 0.34), hairBlackMat);
+                const sideHair = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 0.34), hairBackMat);
                 sideHair.position.set(sx, 0.055, -0.02);
-                sideHair.castShadow = true;
                 hairGroup.add(sideHair);
             });
 
-            // Sculpted non-clipping front messy bangs & silver streaks sitting cleanly at z >= +0.202
             function addHairLock(x, y, z, w, h, d, rx, ry, rz, isStreak = false) {
                 const lock = new THREE.Mesh(
                     new THREE.BoxGeometry(w, h, d),
@@ -3044,59 +3400,49 @@
                 );
                 lock.position.set(x, y, z);
                 lock.rotation.set(rx, ry, rz);
-                lock.castShadow = true;
                 hairGroup.add(lock);
             }
 
-            // Front bangs (cleanly spaced in Z to guarantee zero flicker)
             [
                 [-0.155, 0.125, 0.206, 0.068, 0.15, 0.022, -0.08, 0, -0.18, false],
                 [-0.082, 0.132, 0.212, 0.072, 0.165, 0.022, -0.1, 0, -0.07, false],
                 [-0.005, 0.135, 0.208, 0.070, 0.155, 0.022, -0.09, 0, 0.05, false],
                 [0.078, 0.132, 0.214, 0.072, 0.165, 0.022, -0.1, 0, 0.12, false],
                 [0.152, 0.122, 0.206, 0.068, 0.15, 0.022, -0.08, 0, 0.22, false],
-                // Crisp silver-grey highlight streaks (placed cleanly in front at z = 0.224)
                 [0.025, 0.145, 0.224, 0.022, 0.15, 0.012, -0.1, 0, 0.06, true],
                 [0.105, 0.155, 0.224, 0.020, 0.135, 0.012, -0.1, 0, 0.24, true],
                 [-0.105, 0.15, 0.222, 0.018, 0.13, 0.012, -0.1, 0, -0.22, true],
-                // Fluffy side sweeping locks (strictly outside x = ±0.242)
                 [-0.244, 0.03, 0.06, 0.032, 0.18, 0.09, 0, 0, -0.22, false],
                 [-0.248, -0.03, -0.05, 0.032, 0.19, 0.10, 0, 0, -0.28, false],
                 [0.244, 0.03, 0.06, 0.032, 0.18, 0.09, 0, 0, 0.22, false],
                 [0.248, -0.03, -0.05, 0.032, 0.19, 0.10, 0, 0, 0.28, false],
-                // Back messy lower hair strands (strictly behind z = -0.264)
                 [-0.12, -0.04, -0.266, 0.08, 0.19, 0.03, 0.14, 0, -0.12, false],
                 [0.0, -0.06, -0.268, 0.09, 0.21, 0.03, 0.16, 0, 0, false],
                 [0.12, -0.04, -0.266, 0.08, 0.19, 0.03, 0.14, 0, 0.12, false]
             ].forEach(args => addHairLock(...args));
 
-            // Sleek Blocky Low-Profile Black Cap sitting cleanly ABOVE hairTop (y >= 0.268)
             const capGroup = new THREE.Group();
             capGroup.position.set(0, 0.268, -0.015);
             capGroup.rotation.x = -0.10;
             headGroup.add(capGroup);
 
-            const capMainBox = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.072, 0.42), capMat);
+            const capMainBox = new THREE.Mesh(
+                new THREE.BoxGeometry(0.41, 0.072, 0.42),
+                [capSideMat, capSideMat, capTopMat, capSideMat, capSideMat, capSideMat]
+            );
             capMainBox.position.set(0, 0.036, 0);
-            capMainBox.castShadow = true;
             capGroup.add(capMainBox);
 
-            const capTopStep = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.032, 0.36), capMat);
+            const capTopStep = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.032, 0.36), capTopMat);
             capTopStep.position.set(0, 0.088, -0.005);
-            capTopStep.castShadow = true;
             capGroup.add(capTopStep);
 
-            // Backward cap visor brim cleanly at back
-            const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.024, 0.14), capMat);
+            const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.024, 0.14), capSideMat);
             capBrim.position.set(-0.04, 0.012, -0.265);
             capBrim.rotation.set(0.18, 0.18, 0);
             capGroup.add(capBrim);
 
-            // Silver Chain + Small Cross Charm cleanly offset outside cap/hair
-            const chainArc = new THREE.Mesh(
-                new THREE.TorusGeometry(0.085, 0.006, 8, 18, Math.PI * 0.8),
-                silverMat
-            );
+            const chainArc = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.006, 8, 18, Math.PI * 0.8), silverMat);
             chainArc.position.set(-0.225, 0.21, 0.155);
             chainArc.rotation.set(0.12, -0.45, 2.5);
             headGroup.add(chainArc);
@@ -3110,18 +3456,15 @@
             crossGrp.add(crossBar);
             headGroup.add(crossGrp);
 
-            // --- ANIMATED GLISTENING TEARS ON FACE (FOR SCENE 4 — CLEANLY OFFSET AT z = 0.196+) ---
+            // --- ANIMATED GLISTENING TEARS ON FACE (SCENE 4) ---
             const tearGroup = new THREE.Group();
             headGroup.add(tearGroup);
 
-            const tearMatBase = new THREE.MeshPhysicalMaterial({
-                color: 0xc8ebff,
-                emissive: 0x7bc6ff,
-                emissiveIntensity: 0.65,
-                roughness: 0.05,
-                metalness: 0.12,
+            const tearMatBase = new THREE.MeshBasicMaterial({
+                color: 0xbce6ff,
                 transparent: true,
-                opacity: 0.92
+                opacity: 0.92,
+                fog: false
             });
 
             const eyeBaseX = [-0.074, 0.074];
@@ -3157,11 +3500,10 @@
 
                 const armMesh = new THREE.Mesh(
                     new THREE.BoxGeometry(0.19, 0.58, 0.2),
-                    [armSideMat, armSideMat, jacketMat, skinMat, armSideMat, armSideMat]
+                    [armSideMat, armSideMat, jacketTopMat, skinBotMat, armSideMat, armSideMat]
                 );
                 armMesh.position.set(0, -0.25, 0);
                 armMesh.castShadow = true;
-                armMesh.receiveShadow = true;
                 shoulderPivot.add(armMesh);
 
                 return shoulderPivot;
@@ -3171,95 +3513,106 @@
             const rightArm = createRobloxArm(-0.34);
             upperBody.add(leftArm, rightArm);
 
-            // --- COLORFUL FLOWER BOUQUET BUILDER (HELD IN LEFT HAND + DROPPED ON SNOW IN SCENE 6!) ---
-            function buildFlowerBouquet() {
+            // --- DEEP-COLOR FLOWER BOUQUET BUILDER (100% LOCKED RICH DEEP COLORS IN EVERY SCENE!) ---
+            function buildDeepFlowerBouquet() {
                 const bGrp = new THREE.Group();
-                const stemMat = new THREE.MeshStandardMaterial({ color: 0x2e7836, roughness: 0.72 });
-                const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xe64568, roughness: 0.45 });
-                const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b8f44, roughness: 0.62 });
+                const stemMat = makeLockedColorMat({ color: 0x0f4d1e });
+                const ribbonMat = makeLockedColorMat({ color: 0x8f0d2b });
+                const leafOuterMat = makeLockedColorMat({ color: 0x135c26 });
+                const leafInnerMat = makeLockedColorMat({ color: 0x0b3b17 });
 
-                for (let s = 0; s < 7; s++) {
-                    const angle = (s / 7) * Math.PI * 2;
-                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.34, 6), stemMat);
-                    stem.position.set(Math.cos(angle) * 0.016, 0.02, Math.sin(angle) * 0.016);
-                    stem.rotation.z = Math.cos(angle) * 0.16;
-                    stem.rotation.x = Math.sin(angle) * 0.16;
+                for (let s = 0; s < 8; s++) {
+                    const angle = (s / 8) * Math.PI * 2;
+                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.36, 6), stemMat);
+                    stem.position.set(Math.cos(angle) * 0.018, 0.02, Math.sin(angle) * 0.018);
+                    stem.rotation.z = Math.cos(angle) * 0.17;
+                    stem.rotation.x = Math.sin(angle) * 0.17;
                     bGrp.add(stem);
                 }
-                const wrapKnot = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.048, 12), ribbonMat);
+                const wrapKnot = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.055, 12), ribbonMat);
                 wrapKnot.position.y = -0.02;
                 bGrp.add(wrapKnot);
 
-                for (let l = 0; l < 6; l++) {
-                    const ang = (l / 6) * Math.PI * 2;
-                    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), leafMat);
-                    leaf.scale.set(1.4, 0.25, 0.75);
-                    leaf.position.set(Math.cos(ang) * 0.078, 0.14, Math.sin(ang) * 0.078);
+                for (let l = 0; l < 8; l++) {
+                    const ang = (l / 8) * Math.PI * 2;
+                    const leaf = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.052, 8, 8),
+                        l % 2 === 0 ? leafOuterMat : leafInnerMat
+                    );
+                    leaf.scale.set(1.45, 0.25, 0.78);
+                    leaf.position.set(Math.cos(ang) * 0.088, 0.145, Math.sin(ang) * 0.088);
                     leaf.rotation.y = -ang;
                     leaf.rotation.z = 0.45;
                     bGrp.add(leaf);
                 }
 
                 [
-                    [0.0, 0.23, 0.0, 0xff476f, 0xffd659],
-                    [-0.066, 0.2, 0.045, 0xffc436, 0x8c4619],
-                    [0.068, 0.2, 0.04, 0xff75a8, 0xfff099],
-                    [-0.048, 0.21, -0.052, 0x6cb4ff, 0xffe066],
-                    [0.052, 0.21, -0.048, 0xff6247, 0xffe680],
-                    [0.0, 0.18, 0.075, 0xf29eff, 0xffd166],
-                    [0.0, 0.19, -0.075, 0xffe055, 0xd96e26]
-                ].forEach(([fx, fy, fz, petalHex, centerHex]) => {
+                    [0.0, 0.245, 0.0, 0xc70c32, 0x80061e, 0xf2b705],
+                    [-0.074, 0.215, 0.05, 0xd95600, 0x943500, 0x4a1f04],
+                    [0.076, 0.215, 0.045, 0xb80b66, 0x73063f, 0xffd23f],
+                    [-0.054, 0.225, -0.058, 0x1649c9, 0x0b2a80, 0xf5c518],
+                    [0.058, 0.225, -0.054, 0xd41c1c, 0x850b0b, 0xffcc29],
+                    [0.0, 0.195, 0.084, 0x6b14b8, 0x410975, 0xf2be22],
+                    [0.0, 0.205, -0.084, 0xd98a00, 0x945b00, 0x5c2208]
+                ].forEach(([fx, fy, fz, petalHex, innerHex, centerHex]) => {
                     const fHead = new THREE.Group();
                     fHead.position.set(fx, fy, fz);
 
-                    const petalMat = new THREE.MeshStandardMaterial({
-                        color: petalHex,
-                        emissive: petalHex,
-                        emissiveIntensity: 0.28,
-                        roughness: 0.42
-                    });
+                    const outerPetalMat = makeLockedColorMat({ color: petalHex });
+                    const innerPetalMat = makeLockedColorMat({ color: innerHex });
+                    const coreMat = makeLockedColorMat({ color: centerHex });
+
                     for (let p = 0; p < 5; p++) {
                         const pa = (p / 5) * Math.PI * 2;
-                        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), petalMat);
-                        petal.scale.set(1.18, 0.45, 0.86);
-                        petal.position.set(Math.cos(pa) * 0.028, 0, Math.sin(pa) * 0.028);
+                        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), outerPetalMat);
+                        petal.scale.set(1.2, 0.45, 0.88);
+                        petal.position.set(Math.cos(pa) * 0.031, 0, Math.sin(pa) * 0.031);
                         petal.rotation.y = -pa;
                         fHead.add(petal);
+
+                        const innerP = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), innerPetalMat);
+                        innerP.scale.set(1.0, 0.48, 0.8);
+                        innerP.position.set(Math.cos(pa + 0.3) * 0.019, 0.008, Math.sin(pa + 0.3) * 0.019);
+                        fHead.add(innerP);
                     }
-                    const core = new THREE.Mesh(
-                        new THREE.SphereGeometry(0.019, 8, 8),
-                        new THREE.MeshStandardMaterial({ color: centerHex, roughness: 0.4 })
-                    );
-                    core.position.y = 0.008;
+
+                    const core = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), coreMat);
+                    core.position.y = 0.014;
                     fHead.add(core);
                     bGrp.add(fHead);
                 });
 
+                bGrp.scale.setScalar(1.12);
                 return bGrp;
             }
 
-            // Bouquet held in left hand (Scenes 1–5 + start of Scene 6)
-            const bouquetGroup = buildFlowerBouquet();
+            const bouquetGroup = buildDeepFlowerBouquet();
             bouquetGroup.position.set(0.02, -0.54, 0.08);
             bouquetGroup.rotation.set(0.72, 0.14, -0.18);
             leftArm.add(bouquetGroup);
 
-            // World-space bouquet dropped onto the snowy ground in Scene 6
-            const droppedBouquetGroup = buildFlowerBouquet();
-            droppedBouquetGroup.visible = false;
-            scene.add(droppedBouquetGroup);
+            const droppedFlowerHolder = new THREE.Group();
+            droppedFlowerHolder.visible = false;
+            scene.add(droppedFlowerHolder);
 
-            // --- 3D POLAROID PICTURE CARD (photo.jpg CRISP & UPRIGHT IN RIGHT HAND) ---
+            const droppedBouquetGroup = buildDeepFlowerBouquet();
+            droppedFlowerHolder.add(droppedBouquetGroup);
+
+            const flowerSnowBed = new THREE.Mesh(
+                new THREE.SphereGeometry(0.45, 18, 12),
+                new THREE.MeshStandardMaterial({ color: 0xd8e5f5, roughness: 0.88, fog: false })
+            );
+            flowerSnowBed.scale.set(1.35, 0.13, 1.15);
+            flowerSnowBed.position.set(-1.02, 0.01, 1.72);
+            flowerSnowBed.receiveShadow = true;
+            flowerSnowBed.visible = false;
+            scene.add(flowerSnowBed);
+
+            // --- 3D POLAROID PICTURE CARD (photo.jpg CRISP & TRUE COLOR) ---
             const polaroidTex = createPolaroidTextureWithFallback();
-            const photoFrontMat = new THREE.MeshStandardMaterial({
-                map: polaroidTex,
-                roughness: 0.34,
-                metalness: 0.02,
-                emissive: 0x453e38,
-                emissiveIntensity: 0.38
-            });
-            const photoBackMat = new THREE.MeshStandardMaterial({ color: 0xede9df, roughness: 0.72 });
-            const photoEdgeMat = new THREE.MeshStandardMaterial({ color: 0xf6f3ed, roughness: 0.65 });
+            const photoFrontMat = makeLockedColorMat({ map: polaroidTex });
+            const photoBackMat  = makeLockedColorMat({ color: 0xe2ddd2 });
+            const photoEdgeMat  = makeLockedColorMat({ color: 0xeeeae0 });
 
             const photoCard = new THREE.Mesh(
                 new THREE.BoxGeometry(0.32, 0.40, 0.01),
@@ -3269,10 +3622,6 @@
             photoCard.rotation.set(1.56, -0.06, 0.0);
             photoCard.visible = false;
             rightArm.add(photoCard);
-
-            const detailSpotlight = new THREE.PointLight(0xffeed9, 0.0, 3.8, 1.5);
-            detailSpotlight.position.set(0.0, 1.5, 2.3);
-            scene.add(detailSpotlight);
 
             // --- MULTI-DEPTH SLOW-MOTION SNOWFALL ---
             const snowTex = createSnowflakeTexture();
@@ -3286,7 +3635,7 @@
                 for (let i = 0; i < count; i++) {
                     positions[i * 3] = (Math.random() - 0.5) * spreadX;
                     positions[i * 3 + 1] = Math.random() * height;
-                    positions[i * 3 + 2] = (Math.random() - 0.5) * spreadZ - 2.0;
+                    positions[i * 3 + 2] = (Math.random() - 0.5) * spreadZ - 6.0;
                     speeds[i] = fallMin + Math.random() * (fallMax - fallMin);
                     drifts[i] = 0.003 + Math.random() * 0.0065;
                     phases[i] = Math.random() * Math.PI * 2;
@@ -3309,9 +3658,9 @@
                 return { points, geo, speeds, drifts, phases, count, spreadX, spreadZ, height };
             }
 
-            const farSnowLayer = createSnowLayer(1450, 0.11, 0.78, 44, 52, 18, 0.008, 0.016);
-            const midSnowLayer = createSnowLayer(520, 0.21, 0.65, 28, 36, 15, 0.013, 0.022);
-            const fgSnowLayer  = createSnowLayer(150, 0.32, 0.44, 18, 22, 11, 0.018, 0.028);
+            const farSnowLayer = createSnowLayer(1650, 0.11, 0.78, 52, 68, 18, 0.008, 0.016);
+            const midSnowLayer = createSnowLayer(560, 0.21, 0.65, 32, 46, 15, 0.013, 0.022);
+            const fgSnowLayer  = createSnowLayer(150, 0.30, 0.45, 18, 26, 11, 0.018, 0.028);
             const snowLayers = [farSnowLayer, midSnowLayer, fgSnowLayer];
 
             function updateSnow(t) {
@@ -3326,22 +3675,20 @@
                         if (pos[idx + 1] < 0) {
                             pos[idx] = (Math.random() - 0.5) * layer.spreadX;
                             pos[idx + 1] = layer.height + Math.random() * 2;
-                            pos[idx + 2] = (Math.random() - 0.5) * layer.spreadZ - 2.0;
+                            pos[idx + 2] = (Math.random() - 0.5) * layer.spreadZ - 6.0;
                         }
                     }
                     layer.geo.attributes.position.needsUpdate = true;
                 });
             }
 
-            // --- 6-SCENE CINEMATIC TIMELINE CONTROLLER (2s INITIAL FADE-IN + 10s x 6 = 60s LOOP) ---
+            // --- 7-SCENE CINEMATIC TIMELINE CONTROLLER (1s INTRO FADE-IN + 10s x 7 = 70s LOOP) ---
             const SCENE_DURATION = 10.0;
-            const NUM_SCENES = 6;
-            const TOTAL_CYCLE = SCENE_DURATION * NUM_SCENES; // 60s loop
-            const INITIAL_FADE_IN = 2.0;                     // Exact 2-second fade-in at project start
+            const NUM_SCENES = 7;
+            const TOTAL_CYCLE = SCENE_DURATION * NUM_SCENES; // 70s full loop
+            const INITIAL_FADE_IN = 1.0;                     // Smooth 1-second intro fade-in
             const TRANSITION_HALF = 2.0;                     // 2s fade-out + 2s fade-in = 4s transition
 
-            const WALK_START_Z = 5.4;
-            const WALK_END_Z = 2.0;
             const MAX_LEG_SWING = 0.38;
 
             let galleryButtonShown = false;
@@ -3377,7 +3724,6 @@
                 return 0;
             }
 
-            // Scene 1 walk (smooth ramp in & smooth stop at tree)
             function applyArrivalWalkPose(distTraveled, totalDist, breathe) {
                 const rampIn = smoothstep(0.0, 0.45, distTraveled);
                 const rampOut = 1 - smoothstep(totalDist - 0.48, totalDist, distTraveled);
@@ -3398,7 +3744,6 @@
                 rightArm.rotation.set(-legAngle * 0.72, 0, 0.06);
             }
 
-            // Scene 6 NON-STOP exit walk (ramps smoothly up and NEVER stops before fade-out!)
             function applyContinuousExitWalkPose(distTraveled, breathe) {
                 const strideAmp = smoothstep(0.0, 0.42, distTraveled);
                 const phase = distTraveled / (LEG_LENGTH * MAX_LEG_SWING);
@@ -3414,7 +3759,6 @@
                 );
                 upperBody.rotation.set(0.028 * strideAmp, 0, Math.sin(phase) * 0.026 * strideAmp);
 
-                // Both arms swing naturally now that bouquet has been dropped on the snow!
                 rightArm.rotation.set(-legAngle * 0.76, 0, 0.06);
                 leftArm.rotation.set(legAngle * 0.76, 0, -0.06);
             }
@@ -3431,14 +3775,18 @@
                 tearDrops.forEach(d => { d.mesh.visible = false; });
             }
 
-            // Helper for Scene 2 Shallow-DOF Selective Blur
-            const bgObjectsList = [skyDome, ground, winterTreeGroup, houseGroup, villageBgGroup, farSnowLayer.points, midSnowLayer.points];
+            const allToggleables = [
+                skyDome, ground, footprintsGroup, winterTreeGroup, houseGroup, villageBgGroup,
+                personGroup, text3DGroup, droppedFlowerHolder, flowerSnowBed,
+                farSnowLayer.points, midSnowLayer.points, fgSnowLayer.points
+            ];
 
-            function renderSceneWithSelectiveDOF(blurRadius) {
-                personGroup.visible = false;
-                droppedBouquetGroup.visible = false;
-                fgSnowLayer.points.visible = false;
-                bgObjectsList.forEach(o => { o.visible = true; });
+            function renderSelectiveDOF(blurRadius, sharpObjects, bgObjects) {
+                const savedVis = new Map();
+                allToggleables.forEach(o => savedVis.set(o, o.visible));
+
+                allToggleables.forEach(o => { o.visible = false; });
+                bgObjects.forEach(o => { if (savedVis.get(o)) o.visible = true; });
                 scene.background = BG_COLOR;
 
                 renderer.setRenderTarget(dofRT);
@@ -3449,9 +3797,8 @@
                 dofBlurMat.uniforms.uRadius.value = blurRadius;
                 renderer.render(dofQuadScene, dofOrthoCam);
 
-                bgObjectsList.forEach(o => { o.visible = false; });
-                personGroup.visible = true;
-                fgSnowLayer.points.visible = true;
+                allToggleables.forEach(o => { o.visible = false; });
+                sharpObjects.forEach(o => { if (savedVis.get(o)) o.visible = true; });
 
                 renderer.autoClear = false;
                 renderer.clearDepth();
@@ -3460,7 +3807,7 @@
 
                 scene.background = BG_COLOR;
                 renderer.autoClear = true;
-                bgObjectsList.forEach(o => { o.visible = true; });
+                allToggleables.forEach(o => { o.visible = savedVis.get(o); });
             }
 
             function animate() {
@@ -3469,7 +3816,7 @@
 
                 const totalElapsed = (performance.now() - startPerf) / 1000;
                 const cycleTime = totalElapsed % TOTAL_CYCLE;
-                const sceneIndex = Math.floor(cycleTime / SCENE_DURATION); // 0..5
+                const sceneIndex = Math.floor(cycleTime / SCENE_DURATION); // 0..6
                 const localT = cycleTime - sceneIndex * SCENE_DURATION;    // 0.0 -> 10.0
 
                 if (!galleryButtonShown && totalElapsed >= TOTAL_CYCLE) {
@@ -3481,28 +3828,29 @@
                 updateSnow(totalElapsed);
 
                 const isPortrait = window.innerHeight > window.innerWidth;
-                const portraitFovBoost = isPortrait ? 12 : 0;
-                const portraitPullBack = isPortrait ? 1.05 : 0;
+                const portraitFovBoost = isPortrait ? 13 : 0;
+                const portraitPullBack = isPortrait ? 1.1 : 0;
 
                 const breathe = Math.sin(totalElapsed * 1.15) * 0.007;
-                detailSpotlight.intensity = 0;
                 resetTears();
 
-                // Default bouquet state for Scenes 1–5 (held in left hand)
+                text3DGroup.visible = false;
                 bouquetGroup.visible = true;
-                droppedBouquetGroup.visible = false;
+                droppedFlowerHolder.visible = false;
+                flowerSnowBed.visible = false;
                 leftArm.rotation.set(-0.34 + Math.sin(totalElapsed * 1.0) * 0.02, 0.06, -0.09);
 
-                let useScene2DOF = false;
-                let scene2BlurAmount = 0;
+                let dofMode = null;
+                let dofBlurAmount = 0;
 
                 if (sceneIndex === 0) {
                     // ================================================================
-                    // SCENE 1 (0s – 10s): Smooth Slow-Motion Walk up to Winter Tree
-                    // 3D House is HIDDEN
+                    // SCENE 1 (0s – 10s): Smooth Walk to Mango Tree + Snow Footprints
+                    // + 3D "coded by Vishal" Text beside character (House HIDDEN)
                     // ================================================================
                     houseGroup.visible = false;
                     photoCard.visible = false;
+                    text3DGroup.visible = true;
 
                     const walkP = smootherstep(0.0, 8.8, localT);
                     const charZ = lerp(WALK_START_Z, WALK_END_Z, walkP);
@@ -3514,34 +3862,46 @@
 
                     applyArrivalWalkPose(dist, WALK_START_Z - WALK_END_Z, breathe);
                     headGroup.rotation.set(0.04, lerp(0.04, 0.14, walkP), 0);
+                    updateFootprintsVisibility(0, charZ, 0);
 
                     const dollyP = smootherstep(0.0, 10.0, localT);
                     camPos.set(
-                        lerp(1.68, 1.38, dollyP),
-                        1.34,
-                        lerp(2.2 - portraitPullBack * 0.45, -0.6 - portraitPullBack * 0.45, dollyP)
+                        lerp(2.12, 1.82, dollyP),
+                        1.38,
+                        lerp(1.75 - portraitPullBack * 0.52, -1.05 - portraitPullBack * 0.52, dollyP)
                     );
                     camLook.set(
-                        lerp(-0.66, -0.82, dollyP),
-                        1.08,
-                        lerp(5.25, 2.0, dollyP)
+                        lerp(-0.92, -1.05, dollyP),
+                        1.14,
+                        lerp(5.05, 1.85, dollyP)
                     );
-                    camera.fov = 44 + portraitFovBoost;
+                    camera.fov = 45 + portraitFovBoost;
                     camera.updateProjectionMatrix();
                     camera.position.copy(camPos);
                     camera.lookAt(camLook);
 
+                    const floatY = Math.sin(totalElapsed * 1.4) * 0.035;
+                    text3DGroup.position.set(
+                        CHAR_X - (isPortrait ? 0.78 : 1.02),
+                        (isPortrait ? 1.62 : 1.48) + floatY,
+                        charZ - (isPortrait ? 0.42 : 0.54)
+                    );
+                    text3DGroup.lookAt(camPos.x, text3DGroup.position.y, camPos.z);
+                    text3DGroup.rotateY(-0.18);
+                    text3DGroup.scale.setScalar(isPortrait ? 0.86 : 1.02);
+
                 } else if (sceneIndex === 1) {
                     // ================================================================
-                    // SCENE 2 (10s – 20s): Pulls photo.jpg — Camera FURTHER BACK & HIGHER
-                    // Half-visible 3D house softly blurred behind; photo.jpg razor-sharp!
+                    // SCENE 2 (10s – 20s): Pulls photo.jpg — Elevated & Pulled Back
+                    // Half-visible distant house softly blurred behind; photo.jpg sharp!
                     // ================================================================
                     houseGroup.visible = true;
-                    useScene2DOF = true;
+                    dofMode = 'scene2';
 
                     personGroup.position.set(CHAR_X, 0, WALK_END_Z);
                     personGroup.rotation.y = Math.PI - 0.25;
                     resetStandingPose(breathe);
+                    updateFootprintsVisibility(1, WALK_END_Z, 0);
 
                     const reachP = smootherstep(0.2, 2.4, localT);
                     const pullP = smootherstep(2.5, 5.2, localT);
@@ -3566,58 +3926,55 @@
                             lerp(-0.16, -0.1, pullP),
                             0
                         );
-                        detailSpotlight.position.set(0.08, 1.56, 2.28);
-                        detailSpotlight.intensity = lerp(0.0, 1.55, pullP);
                     }
 
-                    scene2BlurAmount = lerp(2.0, 5.0, smootherstep(1.8, 5.6, localT));
+                    dofBlurAmount = lerp(1.8, 4.4, smootherstep(1.8, 5.6, localT));
 
-                    // Elevated & pulled-back over-shoulder framing (thoda dur aur thoda upar)
+                    // Elevated & pulled-back framing tuned to keep the distant house half-visible in bokeh behind photo.jpg
                     const camP = smootherstep(1.0, 8.8, localT);
                     camPos.set(
-                        lerp(0.72, 0.36, camP),
-                        lerp(1.92, 1.78, camP),
-                        lerp(3.85 + portraitPullBack * 0.48, 3.16 + portraitPullBack * 0.36, camP)
+                        lerp(0.18, -0.06, camP),
+                        lerp(1.76, 1.66, camP),
+                        lerp(3.75 + portraitPullBack * 0.42, 3.12 + portraitPullBack * 0.32, camP)
                     );
                     camLook.set(
-                        lerp(-0.18, -0.06, camP),
-                        lerp(1.32, 1.38, camP),
-                        lerp(1.58, 1.42, camP)
+                        lerp(-0.08, 0.05, camP),
+                        lerp(1.42, 1.44, camP),
+                        lerp(1.52, 1.45, camP)
                     );
-                    camera.fov = lerp(42, 36, camP) + portraitFovBoost * 0.45;
+                    camera.fov = lerp(41, 35, camP) + portraitFovBoost * 0.45;
                     camera.updateProjectionMatrix();
                     camera.position.copy(camPos);
                     camera.lookAt(camLook);
 
                 } else if (sceneIndex === 2) {
                     // ================================================================
-                    // SCENE 3 (20s – 30s): Behind-Character POV — Slow Gentle Zoom to House
+                    // SCENE 3 (20s – 30s): Behind-Character POV ("Vishal" Jacket + Footprints)
+                    // Calm slow zoom across long snowy expanse toward the distant house
                     // ================================================================
                     houseGroup.visible = true;
                     personGroup.position.set(CHAR_X, 0, WALK_END_Z);
-                    personGroup.rotation.y = Math.PI - 0.30;
+                    personGroup.rotation.y = Math.PI - 0.26;
                     resetStandingPose(breathe);
+                    updateFootprintsVisibility(2, WALK_END_Z, 0);
 
                     const gazeP = smootherstep(0.4, 3.8, localT);
                     photoCard.visible = true;
                     rightArm.rotation.set(lerp(-1.52, -1.18, gazeP), -0.1, 0.14);
                     headGroup.rotation.set(lerp(0.14, -0.06, gazeP), lerp(-0.1, 0.02, gazeP), 0);
 
-                    detailSpotlight.position.set(0.05, 1.42, 2.2);
-                    detailSpotlight.intensity = 0.65;
-
                     const zoomP = smootherstep(0.0, 10.0, localT);
                     camPos.set(
-                        lerp(-1.26, -0.58, zoomP),
-                        lerp(1.62, 1.68, zoomP),
-                        lerp(5.0 + portraitPullBack, 3.82 + portraitPullBack * 0.72, zoomP)
+                        lerp(-1.38, -0.62, zoomP),
+                        lerp(1.66, 1.74, zoomP),
+                        lerp(5.25 + portraitPullBack, 3.85 + portraitPullBack * 0.72, zoomP)
                     );
                     camLook.set(
-                        lerp(1.18, 1.65, zoomP),
-                        lerp(1.62, 1.82, zoomP),
-                        lerp(-7.6, -9.8, zoomP)
+                        lerp(1.85, 2.75, zoomP),
+                        lerp(1.78, 2.05, zoomP),
+                        lerp(-14.5, -20.0, zoomP)
                     );
-                    camera.fov = lerp(47, 39, zoomP) + portraitFovBoost * 0.8;
+                    camera.fov = lerp(46, 34, zoomP) + portraitFovBoost * 0.8;
                     camera.updateProjectionMatrix();
                     camera.position.copy(camPos);
                     camera.lookAt(camLook);
@@ -3630,6 +3987,7 @@
                     personGroup.position.set(CHAR_X, 0, WALK_END_Z);
                     personGroup.rotation.y = Math.PI - 0.28;
                     resetStandingPose(breathe * 1.15);
+                    updateFootprintsVisibility(3, WALK_END_Z, 0);
 
                     photoCard.visible = true;
                     rightArm.rotation.set(-0.46, -0.06, 0.1);
@@ -3670,9 +4028,6 @@
                         }
                     });
 
-                    detailSpotlight.position.set(-0.24, 1.66, 1.08);
-                    detailSpotlight.intensity = 1.25;
-
                     const faceP = smootherstep(0.0, 10.0, localT);
                     camPos.set(
                         lerp(-0.32, -0.39, faceP),
@@ -3692,65 +4047,61 @@
                 } else if (sceneIndex === 4) {
                     // ================================================================
                     // SCENE 5 (40s – 50s): Rooftop (Chhat Ke Upar Se) POV
+                    // Overlooking Vishal standing far away beneath the mango tree
                     // ================================================================
                     houseGroup.visible = true;
                     personGroup.position.set(CHAR_X, 0, WALK_END_Z);
-                    personGroup.rotation.y = Math.PI - 0.30;
+                    personGroup.rotation.y = Math.PI - 0.26;
                     resetStandingPose(breathe);
+                    updateFootprintsVisibility(4, WALK_END_Z, 0);
 
                     photoCard.visible = true;
                     rightArm.rotation.set(-0.36, -0.06, 0.08);
                     headGroup.rotation.set(-0.18, 0.02, 0);
 
-                    detailSpotlight.position.set(0.1, 2.05, 1.5);
-                    detailSpotlight.intensity = 0.95;
-
                     const roofP = smootherstep(0.0, 10.0, localT);
                     camPos.set(
-                        lerp(2.15, 1.32, roofP),
+                        lerp(3.45, 2.78, roofP),
                         lerp(5.28, 4.92, roofP),
-                        lerp(-8.45, -7.12, roofP)
+                        lerp(-19.85, -18.25, roofP)
                     );
                     camLook.set(
-                        lerp(-0.95, -0.72, roofP),
-                        lerp(1.22, 1.02, roofP),
-                        lerp(1.55, 1.95, roofP)
+                        lerp(-0.85, -0.65, roofP),
+                        lerp(1.15, 0.98, roofP),
+                        lerp(1.6, 2.0, roofP)
                     );
-                    camera.fov = lerp(48, 41, roofP) + portraitFovBoost * 0.75;
+                    camera.fov = lerp(42, 32, roofP) + portraitFovBoost * 0.7;
                     camera.updateProjectionMatrix();
                     camera.position.copy(camPos);
                     camera.lookAt(camLook);
 
-                } else {
+                } else if (sceneIndex === 5) {
                     // ================================================================
-                    // SCENE 6 (50s – 60s): Drops Flowers on Snow -> Turns Back ->
-                    // Walks Continuously Away into the Snowfall (NEVER STOPS!) -> Fade-Out
+                    // SCENE 6 (50s – 60s): Drops Deep-Color Flowers -> Turns Back ->
+                    // Walks Continuously Away Leaving Fresh Footprints in Snow!
                     // ================================================================
                     houseGroup.visible = true;
                     photoCard.visible = false;
 
-                    // Phase A (0.0 – 1.75s): Lowers left hand and drops flowers right onto the snow
-                    // Phase B (1.75 – 3.3s): Turns back toward snowy village lane (+Z)
-                    // Phase C (3.0 – 10.0s): Continuous steady walk away (ZERO deceleration before fade-out!)
                     const DROP_TIME = 1.65;
                     const WALK_START_TIME = 3.0;
 
                     if (localT < DROP_TIME) {
                         bouquetGroup.visible = true;
-                        droppedBouquetGroup.visible = false;
+                        droppedFlowerHolder.visible = false;
                         const lowerP = smootherstep(0.25, DROP_TIME, localT);
                         leftArm.rotation.set(lerp(-0.34, -0.78, lowerP), 0.06, lerp(-0.09, -0.18, lowerP));
                         rightArm.rotation.set(0.04, 0, 0.06);
                     } else {
                         bouquetGroup.visible = false;
-                        droppedBouquetGroup.visible = true;
+                        droppedFlowerHolder.visible = true;
+                        flowerSnowBed.visible = true;
 
-                        // Smooth gravity fall from left hand onto snow, resting sideways on the snow
                         const fallP = clamp01((localT - DROP_TIME) / 0.58);
                         const gravEase = fallP * fallP;
                         droppedBouquetGroup.position.set(
                             lerp(-0.98, -1.02, fallP),
-                            lerp(0.68, 0.085, gravEase),
+                            lerp(0.68, 0.09, gravEase),
                             lerp(1.74, 1.66, fallP)
                         );
                         droppedBouquetGroup.rotation.set(
@@ -3759,7 +4110,6 @@
                             lerp(-0.18, 0.35, fallP)
                         );
 
-                        // Left arm smoothly returns to side before walk starts
                         const relaxP = smootherstep(DROP_TIME, WALK_START_TIME, localT);
                         leftArm.rotation.set(lerp(-0.78, 0.0, relaxP), lerp(0.06, 0, relaxP), lerp(-0.18, -0.06, relaxP));
                         rightArm.rotation.set(0.04, 0, 0.06);
@@ -3767,10 +4117,9 @@
 
                     const turnP = smootherstep(1.9, 3.4, localT);
 
-                    // Continuous smooth-start constant-speed walking distance (character NEVER stops!)
                     const u = Math.max(0, localT - WALK_START_TIME);
                     const rampT = 1.15;
-                    const walkSpeed = 0.94; // Steady continuous pace through fade-out
+                    const walkSpeed = 0.94;
                     let exitDist = 0;
                     if (u > 0) {
                         if (u < rampT) {
@@ -3783,13 +4132,14 @@
 
                     const charZ = WALK_END_Z + exitDist;
                     personGroup.position.set(CHAR_X, 0, charZ);
-                    personGroup.rotation.y = lerp(Math.PI - 0.30, 0.04, turnP);
+                    personGroup.rotation.y = lerp(Math.PI - 0.26, 0.04, turnP);
 
                     if (exitDist > 0.004) {
                         applyContinuousExitWalkPose(exitDist, breathe);
                     } else {
                         resetStandingPose(breathe);
                     }
+                    updateFootprintsVisibility(5, charZ, 0);
 
                     headGroup.rotation.set(
                         localT < DROP_TIME ? lerp(0.04, 0.24, smootherstep(0.2, DROP_TIME, localT)) : lerp(0.24, 0.12, turnP),
@@ -3797,12 +4147,6 @@
                         0
                     );
 
-                    // Soft rim light near dropped flowers & retreating figure
-                    detailSpotlight.position.set(-1.02, 0.95, 1.72);
-                    detailSpotlight.intensity = 0.9;
-
-                    // Poignant wide camera framing the dropped colorful flowers in foreground
-                    // while watching him walk endlessly away into the winter snow!
                     const endCamP = smootherstep(0.0, 10.0, localT);
                     camPos.set(
                         lerp(0.85, 1.45, endCamP),
@@ -3818,14 +4162,64 @@
                     camera.updateProjectionMatrix();
                     camera.position.copy(camPos);
                     camera.lookAt(camLook);
+
+                } else {
+                    // ================================================================
+                    // SCENE 7 (60s – 70s): BARF PAR PADE PHOOLON KA CLOSE-UP!
+                    // Razor-sharp focus on deep vibrant flowers while Vishal walks away
+                    // leaving snow footprints trailing into the blurred winter night!
+                    // ================================================================
+                    houseGroup.visible = true;
+                    photoCard.visible = false;
+                    bouquetGroup.visible = false;
+                    droppedFlowerHolder.visible = true;
+                    flowerSnowBed.visible = true;
+                    dofMode = 'scene7';
+
+                    droppedBouquetGroup.position.set(-1.02, 0.09, 1.66);
+                    droppedBouquetGroup.rotation.set(1.48, 0.65, 0.35);
+
+                    const contWalkSpeed = 0.88;
+                    const exitDist7 = 3.2 + localT * contWalkSpeed;
+                    const charZ7 = WALK_END_Z + exitDist7;
+
+                    personGroup.position.set(CHAR_X + 0.18, 0, charZ7);
+                    personGroup.rotation.y = 0.04;
+                    applyContinuousExitWalkPose(exitDist7, breathe);
+                    headGroup.rotation.set(0.12, 0, 0);
+                    updateFootprintsVisibility(6, charZ7, 0.18);
+
+                    dofBlurAmount = lerp(2.1, 3.3, smootherstep(0.0, 10.0, localT));
+
+                    const flowerCamP = smootherstep(0.0, 10.0, localT);
+                    camPos.set(
+                        lerp(-1.58, -1.32, flowerCamP),
+                        lerp(0.38, 0.44, flowerCamP),
+                        lerp(0.88 - portraitPullBack * 0.18, 0.68 - portraitPullBack * 0.14, flowerCamP)
+                    );
+                    camLook.set(
+                        lerp(-0.92, -0.78, flowerCamP),
+                        lerp(0.24, 0.36, flowerCamP),
+                        lerp(2.25, 3.65, flowerCamP)
+                    );
+                    camera.fov = lerp(38, 35, flowerCamP) + portraitFovBoost * 0.42;
+                    camera.updateProjectionMatrix();
+                    camera.position.copy(camPos);
+                    camera.lookAt(camLook);
                 }
 
-                // Keep consistent character fill & rim lighting tracking character across ALL 6 scenes!
-                charFrontFill.position.set(personGroup.position.x + 0.55, 1.75, personGroup.position.z - 1.35);
-                charBackRim.position.set(personGroup.position.x - 0.45, 1.85, personGroup.position.z + 1.45);
-
-                if (useScene2DOF) {
-                    renderSceneWithSelectiveDOF(scene2BlurAmount);
+                if (dofMode === 'scene2') {
+                    renderSelectiveDOF(
+                        dofBlurAmount,
+                        [personGroup, fgSnowLayer.points],
+                        [skyDome, ground, footprintsGroup, winterTreeGroup, houseGroup, villageBgGroup, farSnowLayer.points, midSnowLayer.points]
+                    );
+                } else if (dofMode === 'scene7') {
+                    renderSelectiveDOF(
+                        dofBlurAmount,
+                        [droppedFlowerHolder, flowerSnowBed, fgSnowLayer.points],
+                        [skyDome, ground, footprintsGroup, winterTreeGroup, houseGroup, villageBgGroup, personGroup, farSnowLayer.points, midSnowLayer.points]
+                    );
                 } else {
                     renderer.render(scene, camera);
                 }
@@ -3850,7 +4244,7 @@
         }
 
         function checkFinalAnswer() {
-            if (isLockedOut) return;
+            if (isLockedOut || isLaunching3D) return;
 
             const raw = (document.getElementById('bdayInput').value || '').trim().toLowerCase();
             const clean = raw
@@ -3869,7 +4263,7 @@
             ];
 
             if (validAnswers.includes(clean)) {
-                launch3DScene();
+                transitionFromQuizTo3D();
             } else {
                 ensureMusicPlays();
                 triggerCardShake();
