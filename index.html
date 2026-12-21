@@ -98,7 +98,7 @@
             background: radial-gradient(circle at 50% 46%, transparent 38%, rgba(3, 5, 12, 0.72) 100%);
         }
 
-        /* Single-Screen App Shell (Strict Zero Page Scroll) */
+        /* Fixed Single-Screen Shell (Zero Page Scroll) */
         .app-shell {
             position: relative;
             z-index: 2;
@@ -356,7 +356,7 @@
             position: relative;
         }
 
-        /* Room Top Header + Compact Top-Right Search Bar */
+        /* Room Top Header + Compact Top-Right Search Bar (Admin Only) */
         .room-top {
             flex-shrink: 0;
             display: flex;
@@ -420,10 +420,24 @@
             white-space: nowrap;
         }
 
-        /* Compact Top-Right Song Search Bar */
+        /* Listener Mode Pill (Shown to non-admins instead of search bar) */
+        .listener-only-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            font-size: 11.5px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Compact Top-Right Song Search Bar (Admin Only) */
         .top-search-wrap {
             position: relative;
-            width: 230px;
+            width: 235px;
             flex-shrink: 0;
         }
         .top-search-form {
@@ -465,7 +479,7 @@
             position: absolute;
             top: calc(100% + 8px);
             right: 0;
-            width: 320px;
+            width: 325px;
             max-width: calc(100vw - 28px);
             max-height: 55dvh;
             overflow-y: auto;
@@ -502,7 +516,7 @@
             background: rgba(255,255,255,0.08);
             flex-shrink: 0;
         }
-        .result-thumb img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.36); display: block; }
+        .result-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .result-info { min-width: 0; flex: 1; }
         .result-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .result-artist { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -587,7 +601,6 @@
             inset: 0;
             width: 100%; height: 100%;
             object-fit: cover;
-            transform: scale(1.38);
             opacity: 0;
             transition: opacity 0.35s ease;
         }
@@ -654,6 +667,11 @@
             outline: none;
             cursor: pointer;
         }
+        .seek-slider:disabled {
+            cursor: default;
+            opacity: 0.85;
+            pointer-events: none;
+        }
         .seek-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
@@ -662,6 +680,10 @@
             background: #ffffff;
             box-shadow: 0 0 10px rgba(124, 92, 255, 0.88);
             cursor: pointer;
+        }
+        .seek-slider:disabled::-webkit-slider-thumb {
+            width: 9px; height: 9px;
+            background: #a5b4fc;
         }
         .time-row {
             display: flex;
@@ -700,6 +722,20 @@
             font-size: 19px;
             box-shadow: 0 10px 28px rgba(124, 92, 255, 0.50);
         }
+        .resync-pill-btn {
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .resync-pill-btn:hover { background: rgba(255, 255, 255, 0.15); }
 
         /* Live Members Count + Everyone's Name */
         .members-box {
@@ -760,7 +796,7 @@
             justify-content: flex-end;
             gap: 8px;
             padding: 4px 2px 4px 6px;
-            pointer-events: none; /* Player behind remains clickable! */
+            pointer-events: none;
         }
         .chat-stream {
             flex: 1;
@@ -815,7 +851,7 @@
 
         .chat-input-form {
             flex-shrink: 0;
-            pointer-events: auto; /* Always interactive for typing */
+            pointer-events: auto;
             display: flex;
             align-items: center;
             gap: 6px;
@@ -854,7 +890,7 @@
             flex-shrink: 0;
         }
 
-        /* Invisible Background Audio Engine */
+        /* Invisible Fallback Audio Engine */
         #hiddenAudioEngine {
             position: fixed;
             bottom: 0; left: 0;
@@ -912,7 +948,6 @@
             pointer-events: none;
         }
 
-        /* Mobile Single-Screen Fit: Player centered in back + Transparent Chat overlaid on right top-to-bottom */
         @media (max-width: 760px) {
             .app-shell { padding: 10px 10px 40px; }
             .two-boxes { grid-template-columns: 1fr; gap: 12px; }
@@ -929,7 +964,7 @@
             }
             .room-stage {
                 align-items: center;
-                padding-bottom: 48px; /* Keeps player controls comfortably above chat input bar */
+                padding-bottom: 48px;
             }
             .player-back-layer {
                 max-width: 100%;
@@ -961,7 +996,7 @@
 
     <div id="toast"></div>
     <div id="hiddenAudioEngine"><div id="streamCore"></div></div>
-    <audio id="directAudio" preload="auto"></audio>
+    <audio id="directAudio" preload="auto" playsinline></audio>
 
     <div class="app-shell">
         <!-- Lobby Top Bar -->
@@ -988,7 +1023,7 @@
                 <div class="auth-header">
                     <div class="auth-logo"><i class="fas fa-headphones-simple"></i></div>
                     <h1>Listen Together</h1>
-                    <p>Sync music in real time with friends.<br>Temporary session — nothing is saved.</p>
+                    <p>Sync songs in real time with friends.<br>Temporary session — nothing is saved.</p>
                 </div>
 
                 <form id="nameForm">
@@ -1031,7 +1066,7 @@
                     <div>
                         <div class="box-icon create"><i class="fas fa-plus"></i></div>
                         <h3>Create Room</h3>
-                        <p>Start a live room and share the code to listen and chat together.</p>
+                        <p>Become the room admin, pick songs, and stream in sync with friends.</p>
                     </div>
                     <button id="createRoomBtn" class="btn btn-primary" type="button">
                         <i class="fas fa-wand-magic-sparkles"></i>
@@ -1043,7 +1078,7 @@
                     <div>
                         <div class="box-icon join"><i class="fas fa-door-open"></i></div>
                         <h3>Join Room</h3>
-                        <p>Enter your friend's room code to sync audio instantly.</p>
+                        <p>Enter your friend's room code to listen along and chat live.</p>
                     </div>
                     <div class="join-form">
                         <input id="joinCodeInput" class="text-input no-icon code-input" type="text" maxlength="6" placeholder="ROOM CODE" autocomplete="off">
@@ -1056,9 +1091,9 @@
             </div>
         </section>
 
-        <!-- VIEW 3: SINGLE-SCREEN LAYERED ROOM (PLAYER IN BACK + TRANSPARENT RIGHT CHAT ON TOP) -->
+        <!-- VIEW 3: SINGLE-SCREEN LAYERED ROOM -->
         <section id="roomView" class="hidden">
-            <!-- Top Strip + Compact Top-Right Search Bar -->
+            <!-- Top Strip + Compact Top-Right Search Bar (Admin Only) -->
             <div class="room-top glass">
                 <div class="room-left">
                     <div id="copyCodeBtn" class="code-badge" title="Copy Room Code">
@@ -1076,8 +1111,8 @@
                     <button id="leaveRoomBtn" class="btn-leave" type="button">Leave</button>
                 </div>
 
-                <!-- Compact Top-Right Song Search Bar -->
-                <div id="searchWrap" class="top-search-wrap">
+                <!-- Compact Top-Right Song Search Bar (Shown ONLY to Room Admin) -->
+                <div id="searchWrap" class="top-search-wrap hidden">
                     <form id="searchForm" class="top-search-form">
                         <input id="searchInput" class="top-search-input" type="text" placeholder="Search song..." autocomplete="off">
                         <button id="searchBtn" class="top-search-btn" type="submit" title="Search">
@@ -1085,6 +1120,12 @@
                         </button>
                     </form>
                     <div id="searchDropdown" class="search-dropdown hidden"></div>
+                </div>
+
+                <!-- Listener Badge (Shown to Non-Admin Members) -->
+                <div id="listenerRolePill" class="listener-only-pill hidden">
+                    <i class="fas fa-lock" style="font-size:10px;color:#a78bfa;"></i>
+                    <span>Admin controls playback</span>
                 </div>
             </div>
 
@@ -1103,7 +1144,7 @@
                     </div>
 
                     <div id="trackTitle" class="track-title">No track playing</div>
-                    <div id="trackSub" class="track-sub">Search a song from the top right</div>
+                    <div id="trackSub" class="track-sub">Waiting for room admin to play a song</div>
 
                     <button id="unlockBanner" class="hidden" type="button">
                         <i class="fas fa-volume-high"></i>
@@ -1118,11 +1159,20 @@
                         </div>
                     </div>
 
-                    <div class="controls-row">
+                    <!-- Admin Controls (Only visible to Room Admin) -->
+                    <div id="adminControls" class="controls-row hidden">
                         <button id="prevBtn" class="ctrl-btn" title="Previous"><i class="fas fa-backward-step"></i></button>
                         <button id="playPauseBtn" class="ctrl-btn play-main" title="Play / Pause"><i class="fas fa-play"></i></button>
                         <button id="nextBtn" class="ctrl-btn" title="Next"><i class="fas fa-forward-step"></i></button>
-                        <button id="resyncBtn" class="ctrl-btn" title="Re-sync"><i class="fas fa-rotate"></i></button>
+                        <button id="adminResyncBtn" class="ctrl-btn" title="Force Sync All"><i class="fas fa-rotate"></i></button>
+                    </div>
+
+                    <!-- Listener Controls (Only Re-Sync) -->
+                    <div id="listenerControls" class="controls-row hidden">
+                        <button id="listenerResyncBtn" class="resync-pill-btn" type="button">
+                            <i class="fas fa-rotate"></i>
+                            <span>Re-sync with Admin</span>
+                        </button>
                     </div>
 
                     <!-- Room Member Count + Names -->
@@ -1164,29 +1214,38 @@
 
     <script>
     (function () {
-        const OPTIONAL_SEARCH_KEY = "";
+        // Temporary Live-to-Live Relay Brokers (Primary + Automatic Backup, zero message retention)
+        const RELAY_BROKERS = [
+            'wss://broker.emqx.io:8084/mqtt',
+            'wss://broker.hivemq.com:8884/mqtt'
+        ];
+        const TOPIC_PREFIX = 'vshlt/live2026/v2/';
 
-        // Temporary Live-to-Live WebSocket Relay (Zero retention / Zero database storage)
-        const RELAY_URL = 'wss://broker.emqx.io:8084/mqtt';
-        const TOPIC_PREFIX = 'vshlt/live2026/r/';
+        // Direct Ad-Free Music APIs (Zero Ads on GitHub Pages!)
+        const DIRECT_MUSIC_APIS = [
+            'https://saavn.dev/api/search/songs',
+            'https://saavn.sumit.co/api/search/songs',
+            'https://jiosaavn-api-privatecvc2.vercel.app/search/songs'
+        ];
 
-        const MIRRORS = [
+        // Backup Stream Mirrors (if song not found in direct catalog)
+        const FALLBACK_MIRRORS = [
             { kind: 'piped', url: 'https://pipedapi.kavin.rocks' },
             { kind: 'piped', url: 'https://pipedapi.adminforge.de' },
             { kind: 'piped', url: 'https://api.piped.private.coffee' },
-            { kind: 'piped', url: 'https://pipedapi.drgns.space' },
             { kind: 'inv',   url: 'https://inv.nadeko.net' },
-            { kind: 'inv',   url: 'https://yewtu.be' },
-            { kind: 'inv',   url: 'https://invidious.nerdvpn.de' }
+            { kind: 'inv',   url: 'https://yewtu.be' }
         ];
 
-        // 100% Temporary In-Memory State (Zero Storage)
+        // 100% Ephemeral In-Memory State (Zero Storage)
         let currentUser = null;
         let relayClient = null;
         let isHost = false;
+        let roomHostId = '';
         let roomCode = '';
         let roomTopic = '';
-        let membersMap = {}; // { [id]: { id, name, isHost, lastSeen } }
+        let membersMap = {};
+        let roomMembers = [];
         let seenMsgIds = new Set();
 
         let heartbeatTimer = null;
@@ -1195,11 +1254,11 @@
         let uiTimer = null;
         let isSeeking = false;
 
-        // Dual Audio Engine: Ad-Free Direct Audio FIRST -> Silent Fallback
-        let activeEngine = 'none';
+        // Audio State
+        let activeEngine = 'none'; // 'direct' | 'fallback' | 'none'
         let streamCore = null;
         let coreReady = false;
-        let loadedStreamKey = null;
+        let loadedTrackId = null;
         let loadToken = 0;
         let pendingState = null;
         let autoplayCheckTimer = null;
@@ -1241,6 +1300,7 @@
         const leaveRoomBtn = document.getElementById('leaveRoomBtn');
 
         const searchWrap = document.getElementById('searchWrap');
+        const listenerRolePill = document.getElementById('listenerRolePill');
         const searchForm = document.getElementById('searchForm');
         const searchInput = document.getElementById('searchInput');
         const searchBtn = document.getElementById('searchBtn');
@@ -1255,10 +1315,14 @@
         const seekBar = document.getElementById('seekBar');
         const curTimeText = document.getElementById('curTimeText');
         const durTimeText = document.getElementById('durTimeText');
+
+        const adminControls = document.getElementById('adminControls');
+        const listenerControls = document.getElementById('listenerControls');
         const prevBtn = document.getElementById('prevBtn');
         const playPauseBtn = document.getElementById('playPauseBtn');
         const nextBtn = document.getElementById('nextBtn');
-        const resyncBtn = document.getElementById('resyncBtn');
+        const adminResyncBtn = document.getElementById('adminResyncBtn');
+        const listenerResyncBtn = document.getElementById('listenerResyncBtn');
         const listenersStrip = document.getElementById('listenersStrip');
 
         const chatStream = document.getElementById('chatStream');
@@ -1282,6 +1346,12 @@
             }[m]));
         }
 
+        const entityDecoder = document.createElement('textarea');
+        function decodeEntities(str) {
+            entityDecoder.innerHTML = String(str || '');
+            return entityDecoder.value;
+        }
+
         function formatTime(sec) {
             if (!isFinite(sec) || sec < 0) return '0:00';
             const m = Math.floor(sec / 60);
@@ -1303,7 +1373,7 @@
         }
 
         function cleanTrackTitle(title) {
-            return String(title || 'Untitled Track')
+            return decodeEntities(title || 'Untitled Track')
                 .replace(/\(Official\s*(Music\s*)?Video\)/gi, '')
                 .replace(/\[Official\s*(Music\s*)?Video\]/gi, '')
                 .replace(/\(Official\s*Audio\)/gi, '')
@@ -1313,7 +1383,7 @@
         }
 
         function cleanArtistName(name) {
-            return String(name || 'Unknown Artist')
+            return decodeEntities(name || 'Unknown Artist')
                 .replace(/\s*-\s*Topic$/i, '')
                 .replace(/\s*VEVO$/i, '')
                 .trim();
@@ -1331,25 +1401,59 @@
             }
         }
 
-        // --- AD-FREE DIRECT AUDIO STREAM RESOLVER (AVOIDS ADS ON GITHUB PAGES) ---
-        async function resolveDirectAudioUrl(streamKey) {
-            const batch = MIRRORS.slice(0, 5);
-            const tasks = batch.map(async (m) => {
+        // --- AD-FREE DIRECT MUSIC SEARCH (PRIMARY) + FALLBACK ---
+        function parseDirectApiSongs(json) {
+            const rawList = (json && json.data && Array.isArray(json.data.results))
+                ? json.data.results
+                : (json && Array.isArray(json.results) ? json.results : []);
+            const out = [];
+
+            for (const item of rawList) {
+                const dls = Array.isArray(item.downloadUrl) ? item.downloadUrl : [];
+                if (!dls.length) continue;
+                // Pick highest quality direct MP4/M4A stream (zero ads!)
+                const bestAudio = dls[dls.length - 1];
+                const audioUrl = bestAudio.url || bestAudio.link;
+                if (!audioUrl) continue;
+
+                const imgs = Array.isArray(item.image) ? item.image : [];
+                const bestImg = imgs.length ? (imgs[imgs.length - 1].url || imgs[imgs.length - 1].link || '') : '';
+
+                let artist = 'Unknown Artist';
+                if (item.artists && Array.isArray(item.artists.primary) && item.artists.primary.length) {
+                    artist = item.artists.primary.map((a) => a.name).join(', ');
+                } else if (item.primaryArtists) {
+                    artist = item.primaryArtists;
+                }
+
+                out.push({
+                    id: 'dir-' + (item.id || Date.now() + '-' + out.length),
+                    title: cleanTrackTitle(item.name || item.title),
+                    artist: cleanArtistName(artist),
+                    duration: Number(item.duration) || 0,
+                    cover: bestImg,
+                    audioUrl: audioUrl,
+                    streamKey: null
+                });
+                if (out.length >= 10) break;
+            }
+            return out;
+        }
+
+        async function resolveMirrorDirectAudio(streamKey) {
+            const tasks = FALLBACK_MIRRORS.map(async (m) => {
                 if (m.kind === 'piped') {
-                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 3400);
+                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 3200);
                     if (!data || !Array.isArray(data.audioStreams) || !data.audioStreams.length) throw new Error('no streams');
-                    const sorted = data.audioStreams
-                        .filter((s) => s.url)
-                        .sort((a, b) => {
-                            const aMp4 = /mp4|m4a/i.test(a.mimeType || '') ? 1 : 0;
-                            const bMp4 = /mp4|m4a/i.test(b.mimeType || '') ? 1 : 0;
-                            if (bMp4 !== aMp4) return bMp4 - aMp4;
-                            return (b.bitrate || 0) - (a.bitrate || 0);
-                        });
+                    const sorted = data.audioStreams.filter((s) => s.url).sort((a, b) => {
+                        const aM = /mp4|m4a/i.test(a.mimeType || '') ? 1 : 0;
+                        const bM = /mp4|m4a/i.test(b.mimeType || '') ? 1 : 0;
+                        return bM !== aM ? bM - aM : (b.bitrate || 0) - (a.bitrate || 0);
+                    });
                     if (!sorted.length) throw new Error('empty');
                     return sorted[0].url;
                 } else {
-                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 3400);
+                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 3200);
                     if (!data || !Array.isArray(data.adaptiveFormats)) throw new Error('no formats');
                     const audioFormats = data.adaptiveFormats
                         .filter((f) => f.url && /^audio\//i.test(f.type || ''))
@@ -1358,14 +1462,93 @@
                     return audioFormats[0].url;
                 }
             });
-            try {
-                return await Promise.any(tasks);
-            } catch {
-                return null;
-            }
+            try { return await Promise.any(tasks); } catch { return null; }
         }
 
-        // --- HIDDEN FALLBACK STREAM CORE ---
+        async function searchTracksOnline(query) {
+            // 1. Direct link pasted by admin
+            const directKey = extractStreamKey(query);
+            if (directKey) {
+                let title = 'Audio Track', artist = 'Live Stream';
+                try {
+                    const meta = await fetchWithTimeout(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${directKey}`, 3000);
+                    if (meta && meta.title) title = cleanTrackTitle(meta.title);
+                    if (meta && meta.author_name) artist = cleanArtistName(meta.author_name);
+                } catch {}
+                return [{
+                    id: 'key-' + directKey,
+                    title, artist, duration: 0,
+                    cover: `https://i.ytimg.com/vi/${directKey}/hqdefault.jpg`,
+                    audioUrl: null,
+                    streamKey: directKey
+                }];
+            }
+
+            // 2. Primary: Ad-Free Full-Length Direct Audio Catalog (Zero ads on GitHub Pages!)
+            const encodedQ = encodeURIComponent(query);
+            const directTasks = DIRECT_MUSIC_APIS.map(async (base) => {
+                const json = await fetchWithTimeout(`${base}?query=${encodedQ}&limit=10`, 4200);
+                const parsed = parseDirectApiSongs(json);
+                if (!parsed.length) throw new Error('empty');
+                return parsed;
+            });
+            try {
+                const directResults = await Promise.any(directTasks);
+                if (directResults && directResults.length) return directResults;
+            } catch {}
+
+            // 3. Fallback: Secondary search mirrors
+            const qSong = encodeURIComponent(query + ' song');
+            const mirrorTasks = FALLBACK_MIRRORS.map(async (m) => {
+                const url = m.kind === 'piped'
+                    ? `${m.url}/search?q=${qSong}&filter=music_songs`
+                    : `${m.url}/api/v1/search?q=${qSong}&type=video`;
+                const data = await fetchWithTimeout(url, 4500);
+                const list = [];
+                if (m.kind === 'piped' && data && Array.isArray(data.items)) {
+                    for (const item of data.items) {
+                        if (item.type && item.type !== 'stream') continue;
+                        const k = extractStreamKey(item.url || '');
+                        if (!k) continue;
+                        list.push({
+                            id: 'key-' + k,
+                            title: cleanTrackTitle(item.title),
+                            artist: cleanArtistName(item.uploaderName),
+                            duration: item.duration > 0 ? item.duration : 0,
+                            cover: `https://i.ytimg.com/vi/${k}/hqdefault.jpg`,
+                            audioUrl: null,
+                            streamKey: k
+                        });
+                        if (list.length >= 10) break;
+                    }
+                } else if (m.kind === 'inv' && Array.isArray(data)) {
+                    for (const item of data) {
+                        if (item.type && item.type !== 'video') continue;
+                        if (!item.videoId || item.videoId.length !== 11) continue;
+                        list.push({
+                            id: 'key-' + item.videoId,
+                            title: cleanTrackTitle(item.title),
+                            artist: cleanArtistName(item.author),
+                            duration: item.lengthSeconds > 0 ? item.lengthSeconds : 0,
+                            cover: `https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`,
+                            audioUrl: null,
+                            streamKey: item.videoId
+                        });
+                        if (list.length >= 10) break;
+                    }
+                }
+                if (!list.length) throw new Error('empty');
+                return list;
+            });
+            try {
+                const fallbackResults = await Promise.any(mirrorTasks);
+                if (fallbackResults && fallbackResults.length) return fallbackResults;
+            } catch {}
+
+            return [];
+        }
+
+        // --- FALLBACK HIDDEN STREAM CORE ---
         window.onYouTubeIframeAPIReady = function () {
             const vars = {
                 autoplay: 0, controls: 0, disablekb: 1, fs: 0,
@@ -1390,23 +1573,21 @@
                     onStateChange: (e) => {
                         if (activeEngine === 'fallback') {
                             if (e.data === YT.PlayerState.PLAYING) unlockBanner.classList.add('hidden');
-                            if (e.data === YT.PlayerState.ENDED && isHost) handleCommand({ action: 'NEXT' });
+                            if (e.data === YT.PlayerState.ENDED && isHost) handleAdminCommand({ action: 'NEXT' });
                         }
-                    },
-                    onError: () => {
-                        if (activeEngine === 'fallback') showToast('Track unavailable, try another result');
                     }
                 }
             });
         };
 
         directAudio.addEventListener('ended', () => {
-            if (activeEngine === 'direct' && isHost) handleCommand({ action: 'NEXT' });
+            if (activeEngine === 'direct' && isHost) handleAdminCommand({ action: 'NEXT' });
         });
 
         directAudio.addEventListener('error', () => {
-            if (activeEngine === 'direct' && loadedStreamKey) {
-                switchToFallbackEngine(loadedStreamKey, roomState);
+            const curTrack = roomState.queue[roomState.trackIndex];
+            if (activeEngine === 'direct' && curTrack && curTrack.id === loadedTrackId && curTrack.streamKey) {
+                switchToFallbackEngine(curTrack.streamKey, roomState);
             }
         });
 
@@ -1429,6 +1610,7 @@
         function stopAllEngines() {
             clearTimeout(autoplayCheckTimer);
             activeEngine = 'none';
+            directAudio.onloadedmetadata = null;
             directAudio.pause();
             directAudio.removeAttribute('src');
             try { directAudio.load(); } catch {}
@@ -1440,23 +1622,6 @@
         function getLiveTargetTime(state) {
             const elapsed = state.isPlaying ? Math.max(0, (Date.now() - state.updatedAt) / 1000) : 0;
             return Math.max(0, state.currentTime + elapsed);
-        }
-
-        function switchToFallbackEngine(streamKey, state) {
-            directAudio.pause();
-            activeEngine = 'fallback';
-            const targetTime = getLiveTargetTime(state);
-
-            if (!streamCore || !coreReady) {
-                pendingState = state;
-                return;
-            }
-            if (state.isPlaying) {
-                streamCore.loadVideoById({ videoId: streamKey, startSeconds: targetTime });
-            } else {
-                streamCore.cueVideoById({ videoId: streamKey, startSeconds: targetTime });
-            }
-            scheduleAutoplayCheck(state);
         }
 
         function tryPlayDirectAudio() {
@@ -1483,24 +1648,47 @@
                         unlockBanner.classList.remove('hidden');
                     }
                 }
-            }, 1400);
+            }, 1300);
         }
 
-        async function loadTrackSmart(track) {
-            const myToken = ++loadToken;
-            loadedStreamKey = track.streamKey;
-
+        function switchToFallbackEngine(streamKey, state) {
             directAudio.pause();
-            if (streamCore && coreReady && typeof streamCore.pauseVideo === 'function') {
-                try { streamCore.pauseVideo(); } catch {}
+            activeEngine = 'fallback';
+            const targetTime = getLiveTargetTime(state);
+
+            if (!streamCore || !coreReady) {
+                pendingState = state;
+                return;
+            }
+            if (state.isPlaying) {
+                streamCore.loadVideoById({ videoId: streamKey, startSeconds: targetTime });
+            } else {
+                streamCore.cueVideoById({ videoId: streamKey, startSeconds: targetTime });
+            }
+            scheduleAutoplayCheck(state);
+        }
+
+        async function loadExactTrack(track) {
+            const myToken = ++loadToken;
+            loadedTrackId = track.id;
+
+            // Cleanly stop any previous playback so old songs NEVER bleed in
+            directAudio.onloadedmetadata = null;
+            directAudio.pause();
+            if (streamCore && coreReady && typeof streamCore.stopVideo === 'function') {
+                try { streamCore.stopVideo(); } catch {}
             }
 
-            const directUrl = await resolveDirectAudioUrl(track.streamKey);
+            // Direct ad-free URL already included by Admin -> play immediately!
+            let urlToPlay = track.audioUrl || null;
+            if (!urlToPlay && track.streamKey) {
+                urlToPlay = await resolveMirrorDirectAudio(track.streamKey);
+            }
             if (myToken !== loadToken) return;
 
-            if (directUrl) {
+            if (urlToPlay) {
                 activeEngine = 'direct';
-                directAudio.src = directUrl;
+                directAudio.src = urlToPlay;
                 directAudio.onloadedmetadata = () => {
                     if (myToken !== loadToken) return;
                     const t = getLiveTargetTime(roomState);
@@ -1509,18 +1697,18 @@
                 };
                 directAudio.load();
                 scheduleAutoplayCheck(roomState);
-            } else {
+            } else if (track.streamKey) {
                 switchToFallbackEngine(track.streamKey, roomState);
             }
         }
 
         function applyRoomStateToPlayer(state, forceSeek = false) {
             if (!state.queue.length || state.trackIndex < 0 || !state.queue[state.trackIndex]) {
-                loadedStreamKey = null;
+                loadedTrackId = null;
                 loadToken++;
                 stopAllEngines();
                 trackTitle.textContent = 'No track playing';
-                trackSub.textContent = 'Search a song from the top right';
+                trackSub.textContent = isHost ? 'Search a song from the top right' : 'Waiting for room admin to play a song';
                 discArt.classList.remove('loaded');
                 discArt.removeAttribute('src');
                 dynamicBackdrop.classList.remove('active');
@@ -1557,15 +1745,15 @@
                 dynamicBackdrop.classList.remove('active');
             }
 
-            if (loadedStreamKey !== track.streamKey) {
-                loadTrackSmart(track);
+            if (loadedTrackId !== track.id) {
+                loadExactTrack(track);
                 return;
             }
 
             if (activeEngine === 'direct') {
                 const localT = directAudio.currentTime || 0;
-                if ((forceSeek || Math.abs(localT - targetTime) > 1.3) && isFinite(targetTime) && directAudio.readyState >= 1) {
-                    directAudio.currentTime = targetTime;
+                if ((forceSeek || Math.abs(localT - targetTime) > 1.25) && isFinite(targetTime) && directAudio.readyState >= 1) {
+                    directAudio.currentTime = Math.min(targetTime, directAudio.duration || targetTime);
                 }
                 if (state.isPlaying) {
                     if (directAudio.paused) tryPlayDirectAudio();
@@ -1592,7 +1780,9 @@
             unlockBanner.classList.add('hidden');
             if (activeEngine === 'direct') {
                 const t = getLiveTargetTime(roomState);
-                if (isFinite(t) && directAudio.readyState >= 1) directAudio.currentTime = t;
+                if (isFinite(t) && directAudio.readyState >= 1) {
+                    directAudio.currentTime = Math.min(t, directAudio.duration || t);
+                }
                 tryPlayDirectAudio();
             } else if (activeEngine === 'fallback' && streamCore && coreReady) {
                 applyRoomStateToPlayer(roomState, true);
@@ -1600,92 +1790,7 @@
             }
         });
 
-        // --- HIDDEN ONLINE SONG SEARCH ---
-        function parseMirrorResults(kind, data) {
-            const list = [];
-            if (kind === 'piped' && data && Array.isArray(data.items)) {
-                for (const item of data.items) {
-                    if (item.type && item.type !== 'stream') continue;
-                    const key = extractStreamKey(item.url || '');
-                    if (!key) continue;
-                    list.push({
-                        streamKey: key,
-                        title: cleanTrackTitle(item.title),
-                        artist: cleanArtistName(item.uploaderName),
-                        duration: item.duration > 0 ? item.duration : 0,
-                        cover: `https://i.ytimg.com/vi/${key}/hqdefault.jpg`
-                    });
-                    if (list.length >= 10) break;
-                }
-            } else if (kind === 'inv' && Array.isArray(data)) {
-                for (const item of data) {
-                    if (item.type && item.type !== 'video') continue;
-                    const key = item.videoId;
-                    if (!key || key.length !== 11) continue;
-                    list.push({
-                        streamKey: key,
-                        title: cleanTrackTitle(item.title),
-                        artist: cleanArtistName(item.author),
-                        duration: item.lengthSeconds > 0 ? item.lengthSeconds : 0,
-                        cover: `https://i.ytimg.com/vi/${key}/hqdefault.jpg`
-                    });
-                    if (list.length >= 10) break;
-                }
-            }
-            return list;
-        }
-
-        async function searchTracksOnline(query) {
-            const directKey = extractStreamKey(query);
-            if (directKey) {
-                let title = 'Audio Track', artist = 'Live Stream';
-                try {
-                    const meta = await fetchWithTimeout(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${directKey}`, 3500);
-                    if (meta && meta.title) title = cleanTrackTitle(meta.title);
-                    if (meta && meta.author_name) artist = cleanArtistName(meta.author_name);
-                } catch {}
-                return [{
-                    streamKey: directKey, title, artist, duration: 0,
-                    cover: `https://i.ytimg.com/vi/${directKey}/hqdefault.jpg`
-                }];
-            }
-
-            if (OPTIONAL_SEARCH_KEY) {
-                try {
-                    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(query)}&key=${encodeURIComponent(OPTIONAL_SEARCH_KEY)}`;
-                    const data = await fetchWithTimeout(url, 5000);
-                    if (data && Array.isArray(data.items) && data.items.length) {
-                        return data.items.map((it) => ({
-                            streamKey: it.id.videoId,
-                            title: cleanTrackTitle(it.snippet.title),
-                            artist: cleanArtistName(it.snippet.channelTitle),
-                            duration: 0,
-                            cover: `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`
-                        }));
-                    }
-                } catch {}
-            }
-
-            const q = encodeURIComponent(query + ' song');
-            for (let i = 0; i < MIRRORS.length; i += 3) {
-                const batch = MIRRORS.slice(i, i + 3);
-                const promises = batch.map(async (m) => {
-                    const endpoint = m.kind === 'piped'
-                        ? `${m.url}/search?q=${q}&filter=music_songs`
-                        : `${m.url}/api/v1/search?q=${q}&type=video`;
-                    const raw = await fetchWithTimeout(endpoint, 4800);
-                    const parsed = parseMirrorResults(m.kind, raw);
-                    if (!parsed.length) throw new Error('empty');
-                    return parsed;
-                });
-                try {
-                    const winner = await Promise.any(promises);
-                    if (winner && winner.length) return winner;
-                } catch {}
-            }
-            return [];
-        }
-
+        // --- ADMIN-ONLY SEARCH DROPDOWN ---
         function renderSearchDropdown(results) {
             searchDropdown.innerHTML = '';
             searchDropdown.classList.remove('hidden');
@@ -1715,14 +1820,16 @@
                 `;
 
                 const pickTrack = (playNow) => {
+                    if (!isHost) return;
                     const songObj = {
-                        id: 'trk-' + Date.now() + '-' + Math.floor(Math.random() * 999),
-                        streamKey: item.streamKey,
+                        id: item.id + '-' + Date.now(),
                         title: item.title,
                         artist: item.artist,
-                        cover: item.cover
+                        cover: item.cover,
+                        audioUrl: item.audioUrl || null,
+                        streamKey: item.streamKey || null
                     };
-                    sendCommand({ action: 'ADD_SONG', song: songObj, playNow });
+                    handleAdminCommand({ action: 'ADD_SONG', song: songObj, playNow });
                     searchDropdown.classList.add('hidden');
                     searchInput.value = '';
                     showToast(playNow ? ('Playing: ' + item.title) : ('Added to queue: ' + item.title));
@@ -1737,6 +1844,7 @@
 
         searchForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!isHost) return showToast('Only the room admin can select songs');
             const q = searchInput.value.trim();
             if (!q) return showToast('Enter a song or artist name');
 
@@ -1753,7 +1861,7 @@
             if (!searchWrap.contains(e.target)) searchDropdown.classList.add('hidden');
         });
 
-        // --- LIVE-TO-LIVE TRANSPARENT CHAT (SENDER NAME + MESSAGE, ZERO STORAGE) ---
+        // --- LIVE-TO-LIVE TRANSPARENT CHAT (ZERO STORAGE, SENDER NAME + MESSAGE) ---
         function appendChatLine(msgObj) {
             if (msgObj.id) {
                 if (seenMsgIds.has(msgObj.id)) return;
@@ -1779,7 +1887,7 @@
             chatStream.appendChild(line);
 
             while (chatStream.children.length > 32) {
-                chatStream.removeChild(chatStream.children[1]); // Keep spacer at index 0
+                chatStream.removeChild(chatStream.children[1]);
             }
             chatStream.scrollTop = chatStream.scrollHeight;
         }
@@ -1787,8 +1895,8 @@
         function publishRelay(obj) {
             if (!relayClient || !relayClient.connected || !roomTopic) return;
             try {
-                // retain: false ensures 100% live-to-live temporary delivery (zero saving on server!)
-                relayClient.publish(roomTopic, JSON.stringify(obj), { qos: 0, retain: false });
+                // retain: false -> strictly temporary live-to-live relay (zero saving!)
+                relayClient.publish(roomTopic, JSON.stringify({ ...obj, rc: roomCode }), { qos: 0, retain: false });
             } catch {}
         }
 
@@ -1812,7 +1920,7 @@
             publishRelay({ type: 'CHAT', msg: msgObj });
         });
 
-        // --- VIEW ROUTER & TEMPORARY NAME ACCOUNT ---
+        // --- VIEW ROUTER & TEMPORARY NAME ENTRY ---
         function setView(viewName) {
             authView.classList.toggle('hidden', viewName !== 'auth');
             lobbyView.classList.toggle('hidden', viewName !== 'lobby');
@@ -1824,6 +1932,15 @@
                 topUserName.textContent = currentUser.name;
                 topUserType.textContent = currentUser.isGuest ? 'Guest Session' : 'Temporary Session';
             }
+        }
+
+        function applyRoleUI() {
+            // Strictly Admin-Only Controls: Search bar, Play/Pause, Next/Prev, Seek bar
+            searchWrap.classList.toggle('hidden', !isHost);
+            listenerRolePill.classList.toggle('hidden', isHost);
+            adminControls.classList.toggle('hidden', !isHost);
+            listenerControls.classList.toggle('hidden', isHost);
+            seekBar.disabled = !isHost;
         }
 
         function enterWithTempUser(name, isGuest) {
@@ -1855,7 +1972,7 @@
             setView('auth');
         });
 
-        // --- ROOM MEMBERS & SYNC LOGIC ---
+        // --- ROOM MEMBERS & ADMIN SYNC LOGIC ---
         function renderMembers() {
             const count = roomMembers.length;
             memberCountTop.textContent = count;
@@ -1864,7 +1981,7 @@
             roomMembers.forEach((m) => {
                 const chip = document.createElement('span');
                 chip.className = 'listener-chip' + (m.isHost ? ' host' : '');
-                chip.innerHTML = `<i class="fas ${m.isHost ? 'fa-crown' : 'fa-user'}"></i> ${escapeHtml(m.name)}`;
+                chip.innerHTML = `<i class="fas ${m.isHost ? 'fa-crown' : 'fa-user'}"></i> ${escapeHtml(m.name)}${m.isHost ? ' (Admin)' : ''}`;
                 listenersStrip.appendChild(chip);
             });
         }
@@ -1903,7 +2020,8 @@
             });
         }
 
-        function handleCommand(cmd) {
+        // ONLY ROOM ADMIN CAN EXECUTE PLAYBACK/SONG COMMANDS
+        function handleAdminCommand(cmd) {
             if (!isHost) return;
             const hasSongs = roomState.queue.length > 0;
             const nowTime = getCurrentPlaybackTime();
@@ -1933,9 +2051,6 @@
                     roomState.currentTime = 0;
                     roomState.isPlaying = true;
                 }
-            } else if (cmd.action === 'REQUEST_SYNC') {
-                broadcastHostState(true);
-                return;
             }
 
             roomState.updatedAt = Date.now();
@@ -1944,73 +2059,69 @@
             broadcastHostState(force);
         }
 
-        function sendCommand(cmd) {
-            if (isHost) {
-                handleCommand(cmd);
-            } else if (relayClient && relayClient.connected) {
-                publishRelay({ type: 'CMD', senderId: currentUser.id, cmd: cmd });
-            } else {
-                showToast('Reconnecting to live relay...');
-            }
-        }
-
-        function connectRelayClient(onConnected) {
+        // Connect to Live Relay with Automatic Backup Broker Failover
+        function connectRelayClient(brokerIndex, onConnected, onAllFailed) {
             if (typeof mqtt === 'undefined') {
-                showToast('Live relay library failed to load');
-                return null;
+                onAllFailed('Live relay library failed to load');
+                return;
             }
+            const brokerUrl = RELAY_BROKERS[brokerIndex];
             const clientId = 'vsh_' + Math.random().toString(16).slice(2, 10) + '_' + Date.now().toString(36);
-            const client = mqtt.connect(RELAY_URL, {
+            const client = mqtt.connect(brokerUrl, {
                 clientId: clientId,
                 clean: true,
-                connectTimeout: 8000,
+                connectTimeout: 5500,
                 reconnectPeriod: 2500,
                 keepalive: 30
             });
 
-            let fired = false;
+            let settled = false;
+            const failoverTimer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    try { client.end(true); } catch {}
+                    if (brokerIndex + 1 < RELAY_BROKERS.length) {
+                        connectRelayClient(brokerIndex + 1, onConnected, onAllFailed);
+                    } else {
+                        onAllFailed('Live relay servers busy, please retry');
+                    }
+                }
+            }, 6000);
+
             client.on('connect', () => {
-                if (!fired) {
-                    fired = true;
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(failoverTimer);
+                    relayClient = client;
                     onConnected(client);
                 } else if (roomTopic) {
                     client.subscribe(roomTopic);
-                    setSyncBadge(isHost ? 'Hosting' : 'Synced', true);
+                    setSyncBadge(isHost ? 'Admin' : 'Synced', true);
                 }
             });
 
             client.on('offline', () => {
-                setSyncBadge('Reconnecting...', false);
+                if (settled) setSyncBadge('Reconnecting...', false);
             });
-
-            return client;
         }
 
-        // --- CREATE ROOM (LIVE WSS RELAY — WORKS ACROSS ALL NETWORKS!) ---
+        // --- CREATE ROOM (ADMIN) ---
         createRoomBtn.addEventListener('click', () => {
             createRoomBtn.disabled = true;
             const code = generateRoomCode();
             roomCode = code;
             roomTopic = TOPIC_PREFIX + code;
             isHost = true;
+            roomHostId = currentUser.id;
             seenMsgIds.clear();
-            loadedStreamKey = null;
+            loadedTrackId = null;
 
             membersMap = {};
             membersMap[currentUser.id] = { id: currentUser.id, name: currentUser.name, isHost: true, lastSeen: Date.now() };
             roomMembers = [membersMap[currentUser.id]];
             roomState = { queue: [], trackIndex: -1, isPlaying: false, currentTime: 0, updatedAt: Date.now() };
 
-            const timeout = setTimeout(() => {
-                if (!relayClient || !relayClient.connected) {
-                    createRoomBtn.disabled = false;
-                    showToast('Relay server busy, please try again');
-                    leaveRoom(true);
-                }
-            }, 9000);
-
-            relayClient = connectRelayClient((client) => {
-                clearTimeout(timeout);
+            connectRelayClient(0, (client) => {
                 client.subscribe(roomTopic, { qos: 0 }, (err) => {
                     createRoomBtn.disabled = false;
                     if (err) {
@@ -2018,9 +2129,9 @@
                         return leaveRoom(true);
                     }
                     enterRoomUI(code);
-                    setSyncBadge('Hosting', true);
+                    setSyncBadge('Admin', true);
                     applyRoomStateToPlayer(roomState, true);
-                    appendChatLine({ id: 'sys-init', system: true, text: 'Room ' + code + ' is live' });
+                    appendChatLine({ id: 'sys-init', system: true, text: 'Room ' + code + ' is live (You are Admin)' });
                     showToast('Room created: ' + code);
 
                     clearInterval(heartbeatTimer);
@@ -2029,13 +2140,14 @@
                         membersMap[currentUser.id].lastSeen = Date.now();
                         rebuildMembersArray();
                         broadcastHostState(false);
-                    }, 3500);
+                    }, 3200);
                 });
 
                 client.on('message', (topic, payload) => {
                     if (topic !== roomTopic) return;
                     let data;
                     try { data = JSON.parse(payload.toString()); } catch { return; }
+                    if (data.rc && data.rc !== roomCode) return;
 
                     if (data.type === 'JOIN_REQ' && data.user && data.user.id) {
                         const isNew = !membersMap[data.user.id];
@@ -2054,6 +2166,8 @@
                         }
                     } else if (data.type === 'ALIVE' && data.userId && membersMap[data.userId]) {
                         membersMap[data.userId].lastSeen = Date.now();
+                    } else if (data.type === 'REQUEST_SYNC') {
+                        broadcastHostState(true);
                     } else if (data.type === 'LEAVE' && data.userId && membersMap[data.userId]) {
                         const leftName = membersMap[data.userId].name;
                         delete membersMap[data.userId];
@@ -2062,16 +2176,19 @@
                         const sysMsg = { id: 'left-' + data.userId + '-' + Date.now(), system: true, text: leftName + ' left' };
                         appendChatLine(sysMsg);
                         publishRelay({ type: 'CHAT', msg: sysMsg });
-                    } else if (data.type === 'CMD' && data.cmd) {
-                        handleCommand(data.cmd);
                     } else if (data.type === 'CHAT' && data.msg) {
                         appendChatLine(data.msg);
                     }
+                    // Note: Non-admin playback commands are strictly ignored!
                 });
+            }, (errMsg) => {
+                createRoomBtn.disabled = false;
+                showToast(errMsg);
+                leaveRoom(true);
             });
         });
 
-        // --- JOIN ROOM (INSTANT RETRY HANDSHAKE — FIXES "ROOM NOT FOUND"!) ---
+        // --- JOIN ROOM (LISTENER) ---
         joinRoomBtn.addEventListener('click', () => {
             const code = joinCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             if (code.length < 4) return showToast('Enter a valid 6-character code');
@@ -2080,20 +2197,21 @@
             roomCode = code;
             roomTopic = TOPIC_PREFIX + code;
             isHost = false;
+            roomHostId = '';
             seenMsgIds.clear();
-            loadedStreamKey = null;
+            loadedTrackId = null;
 
             let joinedConfirmed = false;
 
             const failTimeout = setTimeout(() => {
                 if (!joinedConfirmed) {
                     joinRoomBtn.disabled = false;
-                    showToast('Room not found or host is offline');
+                    showToast('Room not found or admin is offline');
                     leaveRoom(true);
                 }
-            }, 8500);
+            }, 9000);
 
-            relayClient = connectRelayClient((client) => {
+            connectRelayClient(0, (client) => {
                 client.subscribe(roomTopic, { qos: 0 }, (err) => {
                     if (err) {
                         clearTimeout(failTimeout);
@@ -2102,25 +2220,25 @@
                         return leaveRoom(true);
                     }
 
-                    const sendJoinPing = () => {
-                        publishRelay({ type: 'JOIN_REQ', user: currentUser });
-                    };
+                    const sendJoinPing = () => publishRelay({ type: 'JOIN_REQ', user: currentUser });
                     sendJoinPing();
                     clearInterval(joinRetryTimer);
                     joinRetryTimer = setInterval(() => {
                         if (joinedConfirmed) return clearInterval(joinRetryTimer);
                         sendJoinPing();
-                    }, 1300);
+                    }, 1200);
                 });
 
                 client.on('message', (topic, payload) => {
                     if (topic !== roomTopic) return;
                     let data;
                     try { data = JSON.parse(payload.toString()); } catch { return; }
+                    if (data.rc && data.rc !== roomCode) return;
 
-                    if (data.type === 'SYNC' && data.state) {
+                    if (data.type === 'SYNC' && data.state && data.hostId) {
                         if (!joinedConfirmed) {
                             joinedConfirmed = true;
+                            roomHostId = data.hostId;
                             clearTimeout(failTimeout);
                             clearInterval(joinRetryTimer);
                             joinRoomBtn.disabled = false;
@@ -2133,6 +2251,7 @@
                                 publishRelay({ type: 'ALIVE', userId: currentUser.id });
                             }, 5000);
                         }
+                        if (data.hostId !== roomHostId) return;
 
                         roomState = data.state;
                         if (Array.isArray(data.members)) {
@@ -2143,10 +2262,15 @@
                     } else if (data.type === 'CHAT' && data.msg && joinedConfirmed) {
                         appendChatLine(data.msg);
                     } else if (data.type === 'ROOM_CLOSED' && joinedConfirmed) {
-                        showToast('Host closed the room');
+                        showToast('Admin closed the room');
                         leaveRoom(true);
                     }
                 });
+            }, (errMsg) => {
+                clearTimeout(failTimeout);
+                joinRoomBtn.disabled = false;
+                showToast(errMsg);
+                leaveRoom(true);
             });
         });
 
@@ -2157,6 +2281,7 @@
             chatInput.value = '';
             chatStream.innerHTML = '<div class="chat-spacer"></div>';
             searchDropdown.classList.add('hidden');
+            applyRoleUI();
             renderMembers();
             setView('room');
 
@@ -2185,7 +2310,7 @@
             searchDropdown.classList.add('hidden');
             dynamicBackdrop.classList.remove('active');
             chatStream.innerHTML = '<div class="chat-spacer"></div>';
-            loadedStreamKey = null;
+            loadedTrackId = null;
 
             if (relayClient) {
                 if (relayClient.connected && roomTopic && currentUser) {
@@ -2200,6 +2325,7 @@
 
             roomTopic = '';
             roomCode = '';
+            roomHostId = '';
             membersMap = {};
             roomMembers = [];
 
@@ -2216,7 +2342,7 @@
             }
         });
 
-        // --- PLAYER CONTROLS ---
+        // --- CONTROLS ---
         leaveRoomBtn.addEventListener('click', () => leaveRoom(false));
 
         copyCodeBtn.addEventListener('click', () => {
@@ -2226,21 +2352,31 @@
                 .catch(() => showToast('Room code: ' + roomCode));
         });
 
-        playPauseBtn.addEventListener('click', () => sendCommand({ action: 'TOGGLE_PLAY' }));
-        prevBtn.addEventListener('click', () => sendCommand({ action: 'PREV' }));
-        nextBtn.addEventListener('click', () => sendCommand({ action: 'NEXT' }));
-        resyncBtn.addEventListener('click', () => {
-            sendCommand({ action: 'REQUEST_SYNC' });
-            showToast('Playback synced');
+        // Admin-only playback buttons
+        playPauseBtn.addEventListener('click', () => handleAdminCommand({ action: 'TOGGLE_PLAY' }));
+        prevBtn.addEventListener('click', () => handleAdminCommand({ action: 'PREV' }));
+        nextBtn.addEventListener('click', () => handleAdminCommand({ action: 'NEXT' }));
+        adminResyncBtn.addEventListener('click', () => {
+            if (!isHost) return;
+            broadcastHostState(true);
+            showToast('Synced all listeners');
+        });
+
+        // Listener-only re-sync button
+        listenerResyncBtn.addEventListener('click', () => {
+            publishRelay({ type: 'REQUEST_SYNC', userId: currentUser.id });
+            showToast('Re-syncing with admin...');
         });
 
         seekBar.addEventListener('input', () => {
+            if (!isHost) return;
             isSeeking = true;
             curTimeText.textContent = formatTime(Number(seekBar.value));
         });
         seekBar.addEventListener('change', () => {
+            if (!isHost) return;
             isSeeking = false;
-            sendCommand({ action: 'SEEK', time: Number(seekBar.value) });
+            handleAdminCommand({ action: 'SEEK', time: Number(seekBar.value) });
         });
     })();
     </script>
