@@ -12,12 +12,14 @@
         :root {
             --bg-dark: #05070e;
             --glass-bg: rgba(255, 255, 255, 0.055);
-            --glass-border: rgba(255, 255, 255, 0.13);
-            --glass-highlight: rgba(255, 255, 255, 0.24);
-            --text-main: #f6f8ff;
+            --glass-bg-elevated: rgba(255, 255, 255, 0.085);
+            --glass-border: rgba(255, 255, 255, 0.14);
+            --glass-highlight: rgba(255, 255, 255, 0.28);
+            --text-main: #f8faff;
             --text-muted: #98a4bd;
             --accent-1: #7c5cff;
             --accent-2: #38bdf8;
+            --accent-3: #f472b6;
             --success: #34d399;
         }
 
@@ -41,11 +43,11 @@
         /* Dynamic Blurred Album Art Backdrop */
         #dynamicBackdrop {
             position: fixed;
-            inset: -40px;
+            inset: -50px;
             z-index: 0;
             background-size: cover;
             background-position: center;
-            filter: blur(58px) saturate(1.45) brightness(0.36);
+            filter: blur(64px) saturate(1.55) brightness(0.38);
             opacity: 0;
             transition: opacity 0.9s ease, background-image 0.9s ease;
             pointer-events: none;
@@ -63,31 +65,31 @@
         .orb {
             position: absolute;
             border-radius: 50%;
-            filter: blur(95px);
-            opacity: 0.42;
+            filter: blur(100px);
+            opacity: 0.44;
             animation: floatOrb 18s ease-in-out infinite alternate;
         }
         .orb-1 {
-            width: 390px; height: 390px;
-            background: radial-gradient(circle, #6d4aff, #3730a3);
-            top: -120px; left: -90px;
+            width: 420px; height: 420px;
+            background: radial-gradient(circle, #7c5cff, #3730a3);
+            top: -130px; left: -100px;
         }
         .orb-2 {
-            width: 360px; height: 360px;
+            width: 380px; height: 380px;
             background: radial-gradient(circle, #0ea5e9, #1d4ed8);
-            bottom: -120px; right: -90px;
+            bottom: -130px; right: -100px;
             animation-delay: -7s;
         }
         .orb-3 {
-            width: 260px; height: 260px;
+            width: 280px; height: 280px;
             background: radial-gradient(circle, #ec4899, #7c3aed);
-            top: 40%; left: 48%;
+            top: 38%; left: 48%;
             opacity: 0.24;
             animation-delay: -12s;
         }
         @keyframes floatOrb {
             0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(38px, -30px) scale(1.12); }
+            100% { transform: translate(40px, -32px) scale(1.14); }
         }
 
         .ambient-vignette {
@@ -95,31 +97,33 @@
             inset: 0;
             z-index: 1;
             pointer-events: none;
-            background: radial-gradient(circle at 50% 46%, transparent 38%, rgba(3, 5, 12, 0.72) 100%);
+            background: radial-gradient(circle at 50% 45%, transparent 34%, rgba(2, 4, 12, 0.76) 100%);
         }
 
-        /* Fixed Single-Screen Shell (Zero Page Scroll) */
+        /* Single-Screen App Shell (Strict Zero Scroll) */
         .app-shell {
             position: relative;
             z-index: 2;
             height: 100dvh;
             width: 100%;
-            max-width: 1140px;
+            max-width: 1160px;
             margin: 0 auto;
-            padding: 12px 16px 42px;
+            padding: 12px 16px 52px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
+        /* Liquid iOS Glass Surface */
         .glass {
-            background: var(--glass-bg);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.03) 100%);
+            backdrop-filter: blur(28px) saturate(1.35);
+            -webkit-backdrop-filter: blur(28px) saturate(1.35);
             border: 1px solid var(--glass-border);
             box-shadow:
-                0 18px 46px rgba(0, 0, 0, 0.45),
-                inset 0 1px 0 var(--glass-highlight);
+                0 22px 54px rgba(0, 0, 0, 0.48),
+                inset 0 1px 0 var(--glass-highlight),
+                inset 0 -1px 0 rgba(255, 255, 255, 0.05);
         }
 
         .hidden { display: none !important; }
@@ -131,8 +135,8 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 10px 15px;
-            border-radius: 18px;
+            padding: 10px 16px;
+            border-radius: 20px;
             margin-bottom: 12px;
         }
         .brand-mini {
@@ -141,23 +145,23 @@
             gap: 10px;
             font-weight: 700;
             font-size: 15px;
-            letter-spacing: -0.2px;
+            letter-spacing: -0.25px;
         }
         .brand-icon {
-            width: 32px; height: 32px;
-            border-radius: 10px;
+            width: 34px; height: 34px;
+            border-radius: 11px;
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
             display: grid;
             place-items: center;
             font-size: 14px;
-            box-shadow: 0 6px 18px rgba(124, 92, 255, 0.42);
+            box-shadow: 0 8px 20px rgba(124, 92, 255, 0.45);
         }
         .user-pill { display: flex; align-items: center; gap: 10px; }
         .user-avatar {
-            width: 30px; height: 30px;
+            width: 31px; height: 31px;
             border-radius: 50%;
-            background: linear-gradient(135deg, rgba(124,92,255,0.5), rgba(56,189,248,0.5));
-            border: 1px solid rgba(255,255,255,0.26);
+            background: linear-gradient(135deg, rgba(124,92,255,0.58), rgba(56,189,248,0.52));
+            border: 1px solid rgba(255,255,255,0.30);
             display: grid;
             place-items: center;
             font-size: 12px;
@@ -169,16 +173,18 @@
         .user-type { font-size: 10.5px; color: var(--text-muted); }
 
         .icon-btn {
-            width: 32px; height: 32px;
-            border-radius: 10px;
-            border: 1px solid rgba(255,255,255,0.14);
+            width: 33px; height: 33px;
+            border-radius: 11px;
+            border: 1px solid rgba(255,255,255,0.15);
             background: rgba(255,255,255,0.06);
             color: var(--text-main);
             cursor: pointer;
             display: grid;
             place-items: center;
+            transition: background 0.18s ease, transform 0.15s ease;
         }
-        .icon-btn:hover { background: rgba(255,255,255,0.14); }
+        .icon-btn:hover { background: rgba(255,255,255,0.15); }
+        .icon-btn:active { transform: scale(0.93); }
 
         /* ================= VIEW 1: TEMPORARY NAME ENTRY ================= */
         #authView {
@@ -190,25 +196,25 @@
         }
         .auth-card {
             width: 100%;
-            max-width: 380px;
-            border-radius: 26px;
-            padding: 28px 24px;
+            max-width: 390px;
+            border-radius: 28px;
+            padding: 30px 26px;
         }
-        .auth-header { text-align: center; margin-bottom: 20px; }
+        .auth-header { text-align: center; margin-bottom: 22px; }
         .auth-logo {
-            width: 52px; height: 52px;
-            margin: 0 auto 12px;
-            border-radius: 16px;
+            width: 56px; height: 56px;
+            margin: 0 auto 14px;
+            border-radius: 18px;
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
             display: grid;
             place-items: center;
-            font-size: 21px;
-            box-shadow: 0 12px 30px rgba(124, 92, 255, 0.45);
+            font-size: 22px;
+            box-shadow: 0 14px 34px rgba(124, 92, 255, 0.48);
         }
-        .auth-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
-        .auth-header p { margin-top: 6px; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+        .auth-header h1 { font-size: 23px; font-weight: 700; letter-spacing: -0.45px; }
+        .auth-header p { margin-top: 6px; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
 
-        .field { margin-bottom: 13px; }
+        .field { margin-bottom: 14px; }
         .field label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
         .input-wrap { position: relative; }
         .input-wrap i {
@@ -220,24 +226,28 @@
         }
         .text-input {
             width: 100%;
-            padding: 11px 14px 11px 38px;
-            border-radius: 13px;
+            padding: 12px 14px 12px 40px;
+            border-radius: 14px;
             border: 1px solid rgba(255, 255, 255, 0.14);
             background: rgba(0, 0, 0, 0.30);
             color: var(--text-main);
             font-size: 14px;
             outline: none;
-            transition: border-color 0.2s ease, background 0.2s ease;
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
         }
         .text-input.no-icon { padding-left: 14px; }
-        .text-input:focus { border-color: rgba(124, 92, 255, 0.85); background: rgba(0, 0, 0, 0.46); }
+        .text-input:focus {
+            border-color: rgba(124, 92, 255, 0.85);
+            background: rgba(0, 0, 0, 0.46);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
+        }
         .text-input::placeholder { color: #67728b; }
 
         .btn {
             width: 100%;
-            padding: 12px 15px;
+            padding: 12.5px 16px;
             border: none;
-            border-radius: 13px;
+            border-radius: 14px;
             font-size: 13.5px;
             font-weight: 600;
             cursor: pointer;
@@ -245,15 +255,16 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+            transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
         }
         .btn:active { transform: scale(0.97); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-primary {
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
             color: #ffffff;
-            box-shadow: 0 10px 24px rgba(124, 92, 255, 0.35);
+            box-shadow: 0 10px 26px rgba(124, 92, 255, 0.38);
         }
+        .btn-primary:hover { box-shadow: 0 12px 30px rgba(124, 92, 255, 0.52); }
         .btn-glass {
             background: rgba(255, 255, 255, 0.08);
             border: 1px solid rgba(255, 255, 255, 0.16);
@@ -265,7 +276,7 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            margin: 14px 0;
+            margin: 15px 0;
             color: var(--text-muted);
             font-size: 12px;
         }
@@ -276,10 +287,10 @@
             background: rgba(255, 255, 255, 0.11);
         }
         .ephemeral-note {
-            margin-top: 14px;
+            margin-top: 15px;
             text-align: center;
             font-size: 11px;
-            color: #77839c;
+            color: #7c88a2;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -294,55 +305,58 @@
             flex-direction: column;
             justify-content: center;
         }
-        .lobby-intro { text-align: center; margin-bottom: 18px; }
-        .lobby-intro h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
-        .lobby-intro p { margin-top: 4px; font-size: 13px; color: var(--text-muted); }
+        .lobby-intro { text-align: center; margin-bottom: 20px; }
+        .lobby-intro h2 { font-size: 23px; font-weight: 700; letter-spacing: -0.4px; }
+        .lobby-intro p { margin-top: 5px; font-size: 13px; color: var(--text-muted); }
 
         .two-boxes {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
+            gap: 18px;
             max-width: 780px;
             width: 100%;
             margin: 0 auto;
         }
         .action-box {
-            border-radius: 24px;
-            padding: 22px 20px;
+            border-radius: 26px;
+            padding: 24px 22px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            min-height: 220px;
-            transition: transform 0.2s ease, border-color 0.2s ease;
+            min-height: 232px;
+            transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
         }
-        .action-box:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.24); }
+        .action-box:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.26);
+        }
         .box-icon {
-            width: 46px; height: 46px;
-            border-radius: 14px;
+            width: 48px; height: 48px;
+            border-radius: 15px;
             display: grid;
             place-items: center;
-            font-size: 18px;
-            margin-bottom: 12px;
+            font-size: 19px;
+            margin-bottom: 14px;
         }
         .box-icon.create {
-            background: linear-gradient(135deg, rgba(124, 92, 255, 0.36), rgba(244, 114, 182, 0.34));
-            border: 1px solid rgba(167, 139, 250, 0.45);
-            color: #e9d5ff;
+            background: linear-gradient(135deg, rgba(124, 92, 255, 0.38), rgba(244, 114, 182, 0.34));
+            border: 1px solid rgba(167, 139, 250, 0.48);
+            color: #f3e8ff;
         }
         .box-icon.join {
-            background: linear-gradient(135deg, rgba(56, 189, 248, 0.36), rgba(52, 211, 153, 0.30));
-            border: 1px solid rgba(125, 211, 252, 0.45);
-            color: #bae6fd;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.38), rgba(52, 211, 153, 0.30));
+            border: 1px solid rgba(125, 211, 252, 0.48);
+            color: #e0f2fe;
         }
-        .action-box h3 { font-size: 17px; font-weight: 700; margin-bottom: 5px; }
-        .action-box p { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; margin-bottom: 14px; }
-        .join-form { display: flex; flex-direction: column; gap: 9px; }
+        .action-box h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+        .action-box p { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px; }
+        .join-form { display: flex; flex-direction: column; gap: 10px; }
         .code-input {
             text-transform: uppercase;
             letter-spacing: 3px;
             text-align: center;
             font-weight: 700;
-            font-size: 15px;
+            font-size: 15.5px;
         }
 
         /* ================= VIEW 3: LAYERED SINGLE-SCREEN ROOM ================= */
@@ -356,15 +370,15 @@
             position: relative;
         }
 
-        /* Room Top Header + Compact Top-Right Search Bar (Admin Only) */
+        /* Room Top Header + Compact Top-Right Admin Search Bar */
         .room-top {
             flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 8px 12px;
-            border-radius: 18px;
+            padding: 8px 13px;
+            border-radius: 20px;
             position: relative;
             z-index: 45;
         }
@@ -379,27 +393,47 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 6px 10px;
-            border-radius: 11px;
+            padding: 6px 11px;
+            border-radius: 12px;
             background: rgba(124, 92, 255, 0.22);
-            border: 1px solid rgba(124, 92, 255, 0.46);
+            border: 1px solid rgba(124, 92, 255, 0.48);
             font-weight: 700;
             font-size: 12.5px;
-            letter-spacing: 1.5px;
+            letter-spacing: 1.6px;
             cursor: pointer;
             white-space: nowrap;
+            transition: background 0.18s ease;
         }
+        .code-badge:hover { background: rgba(124, 92, 255, 0.34); }
         .live-pill {
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            padding: 6px 9px;
-            border-radius: 11px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.10);
+            padding: 6px 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid rgba(255, 255, 255, 0.11);
             font-size: 11.5px;
             color: var(--text-muted);
             white-space: nowrap;
+        }
+        .role-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 10px;
+            border-radius: 12px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            font-size: 11px;
+            font-weight: 600;
+            color: #bae6fd;
+            white-space: nowrap;
+        }
+        .role-pill.admin {
+            background: rgba(124, 92, 255, 0.18);
+            border-color: rgba(167, 139, 250, 0.45);
+            color: #e9d5ff;
         }
         .dot {
             width: 7px; height: 7px;
@@ -409,30 +443,18 @@
         }
         .dot.warn { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; }
         .btn-leave {
-            padding: 6px 10px;
-            border-radius: 11px;
-            border: 1px solid rgba(251, 113, 133, 0.35);
+            padding: 6px 11px;
+            border-radius: 12px;
+            border: 1px solid rgba(251, 113, 133, 0.36);
             background: rgba(251, 113, 133, 0.14);
             color: #fecdd3;
             font-size: 11.5px;
             font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
+            transition: background 0.18s ease;
         }
-
-        /* Listener Mode Pill (Shown to non-admins instead of search bar) */
-        .listener-only-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.11);
-            font-size: 11.5px;
-            color: var(--text-muted);
-            white-space: nowrap;
-        }
+        .btn-leave:hover { background: rgba(251, 113, 133, 0.25); }
 
         /* Compact Top-Right Song Search Bar (Admin Only) */
         .top-search-wrap {
@@ -446,11 +468,12 @@
             background: rgba(0, 0, 0, 0.34);
             border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 999px;
-            padding: 3px 4px 3px 12px;
+            padding: 3px 4px 3px 13px;
+            transition: border-color 0.2s ease, background 0.2s ease;
         }
         .top-search-form:focus-within {
-            border-color: rgba(124, 92, 255, 0.85);
-            background: rgba(0, 0, 0, 0.54);
+            border-color: rgba(124, 92, 255, 0.88);
+            background: rgba(0, 0, 0, 0.56);
         }
         .top-search-input {
             flex: 1;
@@ -461,9 +484,9 @@
             font-size: 12px;
             outline: none;
         }
-        .top-search-input::placeholder { color: #79849e; }
+        .top-search-input::placeholder { color: #7e8aa6; }
         .top-search-btn {
-            width: 26px; height: 26px;
+            width: 27px; height: 27px;
             border-radius: 50%;
             border: none;
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
@@ -477,19 +500,19 @@
 
         .search-dropdown {
             position: absolute;
-            top: calc(100% + 8px);
+            top: calc(100% + 9px);
             right: 0;
             width: 325px;
             max-width: calc(100vw - 28px);
             max-height: 55dvh;
             overflow-y: auto;
-            border-radius: 18px;
+            border-radius: 20px;
             padding: 8px;
-            background: rgba(10, 14, 28, 0.94);
-            backdrop-filter: blur(26px);
-            -webkit-backdrop-filter: blur(26px);
+            background: rgba(9, 13, 26, 0.94);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
             border: 1px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.74);
             display: flex;
             flex-direction: column;
             gap: 5px;
@@ -502,28 +525,29 @@
             justify-content: space-between;
             gap: 9px;
             padding: 7px 9px;
-            border-radius: 12px;
+            border-radius: 13px;
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.06);
             cursor: pointer;
+            transition: background 0.16s ease, border-color 0.16s ease;
         }
-        .result-item:hover { background: rgba(124, 92, 255, 0.22); border-color: rgba(124, 92, 255, 0.42); }
+        .result-item:hover { background: rgba(124, 92, 255, 0.22); border-color: rgba(124, 92, 255, 0.44); }
         .result-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
         .result-thumb {
-            width: 36px; height: 36px;
-            border-radius: 8px;
+            width: 38px; height: 38px;
+            border-radius: 9px;
             overflow: hidden;
             background: rgba(255,255,255,0.08);
             flex-shrink: 0;
         }
-        .result-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .result-thumb img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.36); display: block; }
         .result-info { min-width: 0; flex: 1; }
         .result-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .result-artist { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .result-actions { display: flex; gap: 5px; flex-shrink: 0; }
         .mini-btn {
-            width: 26px; height: 26px;
-            border-radius: 7px;
+            width: 27px; height: 27px;
+            border-radius: 8px;
             border: 1px solid rgba(255,255,255,0.14);
             background: rgba(255,255,255,0.08);
             color: #ffffff;
@@ -533,7 +557,7 @@
             place-items: center;
         }
 
-        /* ================= LAYERED STAGE: MUSIC PLAYER IN BACK + TRANSPARENT CHAT OVERLAY ON RIGHT ================= */
+        /* ================= LAYERED STAGE: MUSIC PLAYER IN BACK + TRANSPARENT RIGHT CHAT ON TOP ================= */
         .room-stage {
             flex: 1;
             min-height: 0;
@@ -544,28 +568,30 @@
             overflow: hidden;
         }
 
-        /* BACK LAYER: Aesthetic Music Player + Room Members */
+        /* BACK LAYER: Ultra-Aesthetic Liquid Glass Music Player */
         .player-back-layer {
             position: relative;
             z-index: 2;
             width: 100%;
-            max-width: 470px;
+            max-width: 465px;
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
-            padding: 18px 20px;
-            border-radius: 30px;
-            background: rgba(255, 255, 255, 0.045);
-            backdrop-filter: blur(22px);
-            -webkit-backdrop-filter: blur(22px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            padding: 22px 22px 18px;
+            border-radius: 32px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 20, 38, 0.28) 100%);
+            backdrop-filter: blur(28px) saturate(1.4);
+            -webkit-backdrop-filter: blur(28px) saturate(1.4);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow:
+                0 28px 70px rgba(0, 0, 0, 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
         }
 
         .disc-wrap {
             position: relative;
-            width: 162px; height: 162px;
+            width: 168px; height: 168px;
             margin-bottom: 16px;
             display: grid;
             place-items: center;
@@ -573,23 +599,30 @@
         }
         .disc-glow {
             position: absolute;
-            inset: -18px;
+            inset: -20px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(124,92,255,0.58), rgba(56,189,248,0.22), transparent 72%);
-            opacity: 0.46;
+            background: radial-gradient(circle, rgba(124,92,255,0.62), rgba(56,189,248,0.24), transparent 72%);
+            opacity: 0.44;
             transition: opacity 0.45s ease, transform 0.45s ease;
         }
-        .disc-glow.active { opacity: 0.88; transform: scale(1.08); }
+        .disc-glow.active { opacity: 0.90; transform: scale(1.09); }
+        .disc-ring {
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            pointer-events: none;
+        }
         .disc {
             position: relative;
-            width: 154px; height: 154px;
+            width: 156px; height: 156px;
             border-radius: 50%;
             overflow: hidden;
             background:
                 radial-gradient(circle at center, #090d1b 0 17px, rgba(255,255,255,0.16) 18px 20px, transparent 21px),
                 conic-gradient(from 0deg, #171c34, #2c2156, #112645, #2a1a46, #171c34);
-            border: 2px solid rgba(255, 255, 255, 0.24);
-            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.58);
+            border: 2px solid rgba(255, 255, 255, 0.26);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.60);
             display: grid;
             place-items: center;
             animation: spinDisc 14s linear infinite;
@@ -601,17 +634,18 @@
             inset: 0;
             width: 100%; height: 100%;
             object-fit: cover;
+            transform: scale(1.38);
             opacity: 0;
             transition: opacity 0.35s ease;
         }
-        .disc-art.loaded { opacity: 0.94; }
+        .disc-art.loaded { opacity: 0.95; }
         .disc-center-hole {
             position: relative;
             z-index: 2;
             width: 38px; height: 38px;
             border-radius: 50%;
-            background: rgba(5, 7, 14, 0.90);
-            border: 2px solid rgba(255, 255, 255, 0.34);
+            background: rgba(5, 7, 14, 0.92);
+            border: 2px solid rgba(255, 255, 255, 0.36);
             display: grid;
             place-items: center;
             color: #c4b5fd;
@@ -620,6 +654,32 @@
         @keyframes spinDisc {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
+        }
+
+        /* Subtle Aesthetic Audio Visualizer Bars */
+        .eq-bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 13px;
+            margin-bottom: 6px;
+            opacity: 0.35;
+            transition: opacity 0.3s ease;
+        }
+        .eq-bars.playing { opacity: 1; }
+        .eq-bar {
+            width: 3px;
+            height: 4px;
+            border-radius: 99px;
+            background: linear-gradient(to top, var(--accent-1), var(--accent-2));
+        }
+        .eq-bars.playing .eq-bar:nth-child(1) { animation: eqBounce 0.65s ease-in-out infinite alternate; }
+        .eq-bars.playing .eq-bar:nth-child(2) { animation: eqBounce 0.50s ease-in-out 0.15s infinite alternate; }
+        .eq-bars.playing .eq-bar:nth-child(3) { animation: eqBounce 0.72s ease-in-out 0.25s infinite alternate; }
+        .eq-bars.playing .eq-bar:nth-child(4) { animation: eqBounce 0.56s ease-in-out 0.1s infinite alternate; }
+        @keyframes eqBounce {
+            0% { height: 3px; }
+            100% { height: 13px; }
         }
 
         .track-title {
@@ -656,7 +716,7 @@
             gap: 6px;
         }
 
-        .progress-area { width: 100%; margin-top: 15px; }
+        .progress-area { width: 100%; margin-top: 14px; }
         .seek-slider {
             -webkit-appearance: none;
             appearance: none;
@@ -667,23 +727,23 @@
             outline: none;
             cursor: pointer;
         }
-        .seek-slider:disabled {
-            cursor: default;
-            opacity: 0.85;
-            pointer-events: none;
-        }
         .seek-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
             width: 14px; height: 14px;
             border-radius: 50%;
             background: #ffffff;
-            box-shadow: 0 0 10px rgba(124, 92, 255, 0.88);
+            box-shadow: 0 0 12px rgba(124, 92, 255, 0.90);
             cursor: pointer;
         }
+        .seek-slider:disabled {
+            cursor: default;
+            opacity: 0.78;
+        }
         .seek-slider:disabled::-webkit-slider-thumb {
-            width: 9px; height: 9px;
-            background: #a5b4fc;
+            width: 10px; height: 10px;
+            box-shadow: none;
+            cursor: default;
         }
         .time-row {
             display: flex;
@@ -698,7 +758,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 15px;
+            gap: 14px;
             margin-top: 14px;
         }
         .ctrl-btn {
@@ -713,29 +773,42 @@
             place-items: center;
             transition: transform 0.15s ease, background 0.2s ease;
         }
-        .ctrl-btn:hover { background: rgba(255, 255, 255, 0.16); }
+        .ctrl-btn:hover { background: rgba(255, 255, 255, 0.17); }
         .ctrl-btn:active { transform: scale(0.92); }
         .ctrl-btn.play-main {
             width: 56px; height: 56px;
             border: none;
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
             font-size: 19px;
-            box-shadow: 0 10px 28px rgba(124, 92, 255, 0.50);
+            box-shadow: 0 12px 30px rgba(124, 92, 255, 0.52);
+        }
+
+        .listener-control-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 11.5px;
+            color: var(--text-muted);
         }
         .resync-pill-btn {
-            padding: 8px 16px;
+            padding: 5px 11px;
             border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            background: rgba(255, 255, 255, 0.08);
-            color: #ffffff;
-            font-size: 12px;
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            background: rgba(56, 189, 248, 0.16);
+            color: #e0f2fe;
+            font-size: 11px;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 5px;
         }
-        .resync-pill-btn:hover { background: rgba(255, 255, 255, 0.15); }
+        .resync-pill-btn:hover { background: rgba(56, 189, 248, 0.28); }
 
         /* Live Members Count + Everyone's Name */
         .members-box {
@@ -759,7 +832,7 @@
             flex-wrap: wrap;
             justify-content: center;
             gap: 6px;
-            max-height: 56px;
+            max-height: 54px;
             overflow-y: auto;
             scrollbar-width: none;
         }
@@ -777,10 +850,10 @@
         }
         .listener-chip.host {
             background: rgba(124, 92, 255, 0.22);
-            border-color: rgba(124, 92, 255, 0.45);
+            border-color: rgba(124, 92, 255, 0.48);
         }
 
-        /* FRONT LAYER: 100% TRANSPARENT FULL-HEIGHT RIGHT-SIDE FLOATING CHAT */
+        /* FRONT LAYER: 100% TRANSPARENT TOP-TO-BOTTOM RIGHT CHAT */
         .transparent-chat-overlay {
             position: absolute;
             top: 0;
@@ -844,10 +917,7 @@
             margin-bottom: 1px;
         }
         .chat-line.mine .msg-sender { color: #c4b5fd; }
-        .msg-body {
-            color: rgba(255, 255, 255, 0.96);
-            font-weight: 400;
-        }
+        .msg-body { color: rgba(255, 255, 255, 0.96); font-weight: 400; }
 
         .chat-input-form {
             flex-shrink: 0;
@@ -855,9 +925,9 @@
             display: flex;
             align-items: center;
             gap: 6px;
-            background: rgba(10, 14, 28, 0.36);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            background: rgba(10, 14, 28, 0.34);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 999px;
             padding: 4px 4px 4px 13px;
@@ -890,7 +960,7 @@
             flex-shrink: 0;
         }
 
-        /* Invisible Fallback Audio Engine */
+        /* Invisible Background Audio Engine */
         #hiddenAudioEngine {
             position: fixed;
             bottom: 0; left: 0;
@@ -927,29 +997,56 @@
         }
         #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-        /* Fixed Bottom-Center Credit */
+        /* ================= BOTTOM-CENTER CREDIT: Coded by / [IG @deadvishaal] ================= */
         .footer-credit {
             position: fixed;
             bottom: 9px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 40;
-            padding: 4px 14px;
-            border-radius: 999px;
-            background: rgba(9, 13, 26, 0.56);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 11.5px;
             font-weight: 500;
-            letter-spacing: 0.4px;
-            color: rgba(245, 247, 255, 0.85);
+            color: rgba(235, 240, 255, 0.78);
             white-space: nowrap;
-            pointer-events: none;
+        }
+        .ig-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 11.5px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+        }
+        .ig-badge:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.38);
+            transform: translateY(-1px);
+        }
+        .ig-badge:active { transform: scale(0.96); }
+        .ig-badge i {
+            font-size: 13px;
+            background: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
+        /* Mobile Single-Screen Fit */
         @media (max-width: 760px) {
-            .app-shell { padding: 10px 10px 40px; }
+            .app-shell { padding: 10px 10px 46px; }
             .two-boxes { grid-template-columns: 1fr; gap: 12px; }
             .action-box { min-height: 175px; padding: 18px 16px; }
             .room-top {
@@ -964,17 +1061,17 @@
             }
             .room-stage {
                 align-items: center;
-                padding-bottom: 48px;
+                padding-bottom: 46px;
             }
             .player-back-layer {
                 max-width: 100%;
                 padding: 16px 14px 14px;
-                border-radius: 24px;
+                border-radius: 26px;
             }
-            .disc-wrap { width: 126px; height: 126px; margin-bottom: 12px; }
-            .disc { width: 118px; height: 118px; }
-            .disc-center-hole { width: 30px; height: 30px; font-size: 11px; }
-            .track-title { font-size: 16px; }
+            .disc-wrap { width: 124px; height: 124px; margin-bottom: 10px; }
+            .disc { width: 116px; height: 116px; }
+            .disc-center-hole { width: 28px; height: 28px; font-size: 11px; }
+            .track-title { font-size: 15.5px; }
             .transparent-chat-overlay {
                 width: 68%;
                 padding: 2px 2px 2px 6px;
@@ -996,7 +1093,7 @@
 
     <div id="toast"></div>
     <div id="hiddenAudioEngine"><div id="streamCore"></div></div>
-    <audio id="directAudio" preload="auto" playsinline></audio>
+    <audio id="directAudio" preload="auto"></audio>
 
     <div class="app-shell">
         <!-- Lobby Top Bar -->
@@ -1023,7 +1120,7 @@
                 <div class="auth-header">
                     <div class="auth-logo"><i class="fas fa-headphones-simple"></i></div>
                     <h1>Listen Together</h1>
-                    <p>Sync songs in real time with friends.<br>Temporary session — nothing is saved.</p>
+                    <p>Sync music in real time with friends.<br>Temporary session — nothing is saved.</p>
                 </div>
 
                 <form id="nameForm">
@@ -1066,7 +1163,7 @@
                     <div>
                         <div class="box-icon create"><i class="fas fa-plus"></i></div>
                         <h3>Create Room</h3>
-                        <p>Become the room admin, pick songs, and stream in sync with friends.</p>
+                        <p>Become the room admin, pick songs, and sync playback with everyone.</p>
                     </div>
                     <button id="createRoomBtn" class="btn btn-primary" type="button">
                         <i class="fas fa-wand-magic-sparkles"></i>
@@ -1078,7 +1175,7 @@
                     <div>
                         <div class="box-icon join"><i class="fas fa-door-open"></i></div>
                         <h3>Join Room</h3>
-                        <p>Enter your friend's room code to listen along and chat live.</p>
+                        <p>Enter a friend's room code to listen along and chat live.</p>
                     </div>
                     <div class="join-form">
                         <input id="joinCodeInput" class="text-input no-icon code-input" type="text" maxlength="6" placeholder="ROOM CODE" autocomplete="off">
@@ -1091,9 +1188,9 @@
             </div>
         </section>
 
-        <!-- VIEW 3: SINGLE-SCREEN LAYERED ROOM -->
+        <!-- VIEW 3: LAYERED SINGLE-SCREEN ROOM -->
         <section id="roomView" class="hidden">
-            <!-- Top Strip + Compact Top-Right Search Bar (Admin Only) -->
+            <!-- Top Strip + Compact Top-Right Admin Search Bar -->
             <div class="room-top glass">
                 <div class="room-left">
                     <div id="copyCodeBtn" class="code-badge" title="Copy Room Code">
@@ -1111,7 +1208,7 @@
                     <button id="leaveRoomBtn" class="btn-leave" type="button">Leave</button>
                 </div>
 
-                <!-- Compact Top-Right Song Search Bar (Shown ONLY to Room Admin) -->
+                <!-- Compact Top-Right Search Bar (Visible ONLY to Room Admin) -->
                 <div id="searchWrap" class="top-search-wrap hidden">
                     <form id="searchForm" class="top-search-form">
                         <input id="searchInput" class="top-search-input" type="text" placeholder="Search song..." autocomplete="off">
@@ -1122,10 +1219,10 @@
                     <div id="searchDropdown" class="search-dropdown hidden"></div>
                 </div>
 
-                <!-- Listener Badge (Shown to Non-Admin Members) -->
-                <div id="listenerRolePill" class="listener-only-pill hidden">
-                    <i class="fas fa-lock" style="font-size:10px;color:#a78bfa;"></i>
-                    <span>Admin controls playback</span>
+                <!-- Listener Badge (Visible to Non-Admin Members) -->
+                <div id="listenerRolePill" class="role-pill hidden">
+                    <i class="fas fa-lock" style="font-size:10px;"></i>
+                    <span>Admin Controls</span>
                 </div>
             </div>
 
@@ -1135,6 +1232,7 @@
                 <div class="player-back-layer">
                     <div class="disc-wrap">
                         <div id="discGlow" class="disc-glow"></div>
+                        <div class="disc-ring"></div>
                         <div id="vinylDisc" class="disc">
                             <img id="discArt" class="disc-art" alt="">
                             <div class="disc-center-hole">
@@ -1143,8 +1241,15 @@
                         </div>
                     </div>
 
+                    <div id="eqBars" class="eq-bars">
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                        <span class="eq-bar"></span>
+                    </div>
+
                     <div id="trackTitle" class="track-title">No track playing</div>
-                    <div id="trackSub" class="track-sub">Waiting for room admin to play a song</div>
+                    <div id="trackSub" class="track-sub">Waiting for admin to play a song</div>
 
                     <button id="unlockBanner" class="hidden" type="button">
                         <i class="fas fa-volume-high"></i>
@@ -1159,19 +1264,20 @@
                         </div>
                     </div>
 
-                    <!-- Admin Controls (Only visible to Room Admin) -->
+                    <!-- Admin Controls (Only Room Admin Can Control Playback) -->
                     <div id="adminControls" class="controls-row hidden">
                         <button id="prevBtn" class="ctrl-btn" title="Previous"><i class="fas fa-backward-step"></i></button>
                         <button id="playPauseBtn" class="ctrl-btn play-main" title="Play / Pause"><i class="fas fa-play"></i></button>
                         <button id="nextBtn" class="ctrl-btn" title="Next"><i class="fas fa-forward-step"></i></button>
-                        <button id="adminResyncBtn" class="ctrl-btn" title="Force Sync All"><i class="fas fa-rotate"></i></button>
+                        <button id="resyncBtn" class="ctrl-btn" title="Sync Everyone"><i class="fas fa-rotate"></i></button>
                     </div>
 
-                    <!-- Listener Controls (Only Re-Sync) -->
-                    <div id="listenerControls" class="controls-row hidden">
+                    <!-- Listener Bar (Non-Admin Can Only Re-Sync Audio) -->
+                    <div id="listenerControls" class="listener-control-bar hidden">
+                        <span>Synced to room admin</span>
                         <button id="listenerResyncBtn" class="resync-pill-btn" type="button">
                             <i class="fas fa-rotate"></i>
-                            <span>Re-sync with Admin</span>
+                            <span>Sync</span>
                         </button>
                     </div>
 
@@ -1201,7 +1307,14 @@
         </section>
     </div>
 
-    <footer class="footer-credit">coded by Vishal</footer>
+    <!-- Bottom-Center Footer Credit -->
+    <footer class="footer-credit">
+        <span>Coded by /</span>
+        <a href="https://instagram.com/deadvishaal" target="_blank" rel="noopener noreferrer" class="ig-badge">
+            <i class="fab fa-instagram"></i>
+            <span>@deadvishaal</span>
+        </a>
+    </footer>
 
     <!-- Ephemeral Live-to-Live WSS Relay (Works on Jio / Airtel / Wi-Fi, Zero Storage) -->
     <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
@@ -1214,34 +1327,26 @@
 
     <script>
     (function () {
-        // Temporary Live-to-Live Relay Brokers (Primary + Automatic Backup, zero message retention)
-        const RELAY_BROKERS = [
-            'wss://broker.emqx.io:8084/mqtt',
-            'wss://broker.hivemq.com:8884/mqtt'
-        ];
-        const TOPIC_PREFIX = 'vshlt/live2026/v2/';
+        const OPTIONAL_SEARCH_KEY = "";
 
-        // Direct Ad-Free Music APIs (Zero Ads on GitHub Pages!)
-        const DIRECT_MUSIC_APIS = [
-            'https://saavn.dev/api/search/songs',
-            'https://saavn.sumit.co/api/search/songs',
-            'https://jiosaavn-api-privatecvc2.vercel.app/search/songs'
-        ];
+        // Live-to-Live Temporary WebSocket Relay (retain: false -> zero storage)
+        const RELAY_URL = 'wss://broker.emqx.io:8084/mqtt';
+        const TOPIC_PREFIX = 'vshlt/live2026/r/';
 
-        // Backup Stream Mirrors (if song not found in direct catalog)
-        const FALLBACK_MIRRORS = [
+        const MIRRORS = [
             { kind: 'piped', url: 'https://pipedapi.kavin.rocks' },
             { kind: 'piped', url: 'https://pipedapi.adminforge.de' },
             { kind: 'piped', url: 'https://api.piped.private.coffee' },
+            { kind: 'piped', url: 'https://pipedapi.drgns.space' },
             { kind: 'inv',   url: 'https://inv.nadeko.net' },
-            { kind: 'inv',   url: 'https://yewtu.be' }
+            { kind: 'inv',   url: 'https://yewtu.be' },
+            { kind: 'inv',   url: 'https://invidious.nerdvpn.de' }
         ];
 
-        // 100% Ephemeral In-Memory State (Zero Storage)
+        // 100% Temporary In-Memory State (Zero Storage)
         let currentUser = null;
         let relayClient = null;
         let isHost = false;
-        let roomHostId = '';
         let roomCode = '';
         let roomTopic = '';
         let membersMap = {};
@@ -1254,11 +1359,11 @@
         let uiTimer = null;
         let isSeeking = false;
 
-        // Audio State
-        let activeEngine = 'none'; // 'direct' | 'fallback' | 'none'
+        // Dual Audio Engine: Ad-Free Direct Audio FIRST -> Silent Fallback
+        let activeEngine = 'none';
         let streamCore = null;
         let coreReady = false;
-        let loadedTrackId = null;
+        let loadedStreamKey = null;
         let loadToken = 0;
         let pendingState = null;
         let autoplayCheckTimer = null;
@@ -1300,15 +1405,16 @@
         const leaveRoomBtn = document.getElementById('leaveRoomBtn');
 
         const searchWrap = document.getElementById('searchWrap');
-        const listenerRolePill = document.getElementById('listenerRolePill');
         const searchForm = document.getElementById('searchForm');
         const searchInput = document.getElementById('searchInput');
         const searchBtn = document.getElementById('searchBtn');
         const searchDropdown = document.getElementById('searchDropdown');
+        const listenerRolePill = document.getElementById('listenerRolePill');
 
         const discGlow = document.getElementById('discGlow');
         const vinylDisc = document.getElementById('vinylDisc');
         const discArt = document.getElementById('discArt');
+        const eqBars = document.getElementById('eqBars');
         const trackTitle = document.getElementById('trackTitle');
         const trackSub = document.getElementById('trackSub');
         const unlockBanner = document.getElementById('unlockBanner');
@@ -1321,7 +1427,7 @@
         const prevBtn = document.getElementById('prevBtn');
         const playPauseBtn = document.getElementById('playPauseBtn');
         const nextBtn = document.getElementById('nextBtn');
-        const adminResyncBtn = document.getElementById('adminResyncBtn');
+        const resyncBtn = document.getElementById('resyncBtn');
         const listenerResyncBtn = document.getElementById('listenerResyncBtn');
         const listenersStrip = document.getElementById('listenersStrip');
 
@@ -1346,12 +1452,6 @@
             }[m]));
         }
 
-        const entityDecoder = document.createElement('textarea');
-        function decodeEntities(str) {
-            entityDecoder.innerHTML = String(str || '');
-            return entityDecoder.value;
-        }
-
         function formatTime(sec) {
             if (!isFinite(sec) || sec < 0) return '0:00';
             const m = Math.floor(sec / 60);
@@ -1373,7 +1473,7 @@
         }
 
         function cleanTrackTitle(title) {
-            return decodeEntities(title || 'Untitled Track')
+            return String(title || 'Untitled Track')
                 .replace(/\(Official\s*(Music\s*)?Video\)/gi, '')
                 .replace(/\[Official\s*(Music\s*)?Video\]/gi, '')
                 .replace(/\(Official\s*Audio\)/gi, '')
@@ -1383,7 +1483,7 @@
         }
 
         function cleanArtistName(name) {
-            return decodeEntities(name || 'Unknown Artist')
+            return String(name || 'Unknown Artist')
                 .replace(/\s*-\s*Topic$/i, '')
                 .replace(/\s*VEVO$/i, '')
                 .trim();
@@ -1401,59 +1501,25 @@
             }
         }
 
-        // --- AD-FREE DIRECT MUSIC SEARCH (PRIMARY) + FALLBACK ---
-        function parseDirectApiSongs(json) {
-            const rawList = (json && json.data && Array.isArray(json.data.results))
-                ? json.data.results
-                : (json && Array.isArray(json.results) ? json.results : []);
-            const out = [];
-
-            for (const item of rawList) {
-                const dls = Array.isArray(item.downloadUrl) ? item.downloadUrl : [];
-                if (!dls.length) continue;
-                // Pick highest quality direct MP4/M4A stream (zero ads!)
-                const bestAudio = dls[dls.length - 1];
-                const audioUrl = bestAudio.url || bestAudio.link;
-                if (!audioUrl) continue;
-
-                const imgs = Array.isArray(item.image) ? item.image : [];
-                const bestImg = imgs.length ? (imgs[imgs.length - 1].url || imgs[imgs.length - 1].link || '') : '';
-
-                let artist = 'Unknown Artist';
-                if (item.artists && Array.isArray(item.artists.primary) && item.artists.primary.length) {
-                    artist = item.artists.primary.map((a) => a.name).join(', ');
-                } else if (item.primaryArtists) {
-                    artist = item.primaryArtists;
-                }
-
-                out.push({
-                    id: 'dir-' + (item.id || Date.now() + '-' + out.length),
-                    title: cleanTrackTitle(item.name || item.title),
-                    artist: cleanArtistName(artist),
-                    duration: Number(item.duration) || 0,
-                    cover: bestImg,
-                    audioUrl: audioUrl,
-                    streamKey: null
-                });
-                if (out.length >= 10) break;
-            }
-            return out;
-        }
-
-        async function resolveMirrorDirectAudio(streamKey) {
-            const tasks = FALLBACK_MIRRORS.map(async (m) => {
+        // --- AD-FREE DIRECT AUDIO STREAM RESOLVER ---
+        async function resolveDirectAudioUrl(streamKey) {
+            const batch = MIRRORS.slice(0, 5);
+            const tasks = batch.map(async (m) => {
                 if (m.kind === 'piped') {
-                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 3200);
+                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 3400);
                     if (!data || !Array.isArray(data.audioStreams) || !data.audioStreams.length) throw new Error('no streams');
-                    const sorted = data.audioStreams.filter((s) => s.url).sort((a, b) => {
-                        const aM = /mp4|m4a/i.test(a.mimeType || '') ? 1 : 0;
-                        const bM = /mp4|m4a/i.test(b.mimeType || '') ? 1 : 0;
-                        return bM !== aM ? bM - aM : (b.bitrate || 0) - (a.bitrate || 0);
-                    });
+                    const sorted = data.audioStreams
+                        .filter((s) => s.url)
+                        .sort((a, b) => {
+                            const aMp4 = /mp4|m4a/i.test(a.mimeType || '') ? 1 : 0;
+                            const bMp4 = /mp4|m4a/i.test(b.mimeType || '') ? 1 : 0;
+                            if (bMp4 !== aMp4) return bMp4 - aMp4;
+                            return (b.bitrate || 0) - (a.bitrate || 0);
+                        });
                     if (!sorted.length) throw new Error('empty');
                     return sorted[0].url;
                 } else {
-                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 3200);
+                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 3400);
                     if (!data || !Array.isArray(data.adaptiveFormats)) throw new Error('no formats');
                     const audioFormats = data.adaptiveFormats
                         .filter((f) => f.url && /^audio\//i.test(f.type || ''))
@@ -1462,93 +1528,14 @@
                     return audioFormats[0].url;
                 }
             });
-            try { return await Promise.any(tasks); } catch { return null; }
-        }
-
-        async function searchTracksOnline(query) {
-            // 1. Direct link pasted by admin
-            const directKey = extractStreamKey(query);
-            if (directKey) {
-                let title = 'Audio Track', artist = 'Live Stream';
-                try {
-                    const meta = await fetchWithTimeout(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${directKey}`, 3000);
-                    if (meta && meta.title) title = cleanTrackTitle(meta.title);
-                    if (meta && meta.author_name) artist = cleanArtistName(meta.author_name);
-                } catch {}
-                return [{
-                    id: 'key-' + directKey,
-                    title, artist, duration: 0,
-                    cover: `https://i.ytimg.com/vi/${directKey}/hqdefault.jpg`,
-                    audioUrl: null,
-                    streamKey: directKey
-                }];
+            try {
+                return await Promise.any(tasks);
+            } catch {
+                return null;
             }
-
-            // 2. Primary: Ad-Free Full-Length Direct Audio Catalog (Zero ads on GitHub Pages!)
-            const encodedQ = encodeURIComponent(query);
-            const directTasks = DIRECT_MUSIC_APIS.map(async (base) => {
-                const json = await fetchWithTimeout(`${base}?query=${encodedQ}&limit=10`, 4200);
-                const parsed = parseDirectApiSongs(json);
-                if (!parsed.length) throw new Error('empty');
-                return parsed;
-            });
-            try {
-                const directResults = await Promise.any(directTasks);
-                if (directResults && directResults.length) return directResults;
-            } catch {}
-
-            // 3. Fallback: Secondary search mirrors
-            const qSong = encodeURIComponent(query + ' song');
-            const mirrorTasks = FALLBACK_MIRRORS.map(async (m) => {
-                const url = m.kind === 'piped'
-                    ? `${m.url}/search?q=${qSong}&filter=music_songs`
-                    : `${m.url}/api/v1/search?q=${qSong}&type=video`;
-                const data = await fetchWithTimeout(url, 4500);
-                const list = [];
-                if (m.kind === 'piped' && data && Array.isArray(data.items)) {
-                    for (const item of data.items) {
-                        if (item.type && item.type !== 'stream') continue;
-                        const k = extractStreamKey(item.url || '');
-                        if (!k) continue;
-                        list.push({
-                            id: 'key-' + k,
-                            title: cleanTrackTitle(item.title),
-                            artist: cleanArtistName(item.uploaderName),
-                            duration: item.duration > 0 ? item.duration : 0,
-                            cover: `https://i.ytimg.com/vi/${k}/hqdefault.jpg`,
-                            audioUrl: null,
-                            streamKey: k
-                        });
-                        if (list.length >= 10) break;
-                    }
-                } else if (m.kind === 'inv' && Array.isArray(data)) {
-                    for (const item of data) {
-                        if (item.type && item.type !== 'video') continue;
-                        if (!item.videoId || item.videoId.length !== 11) continue;
-                        list.push({
-                            id: 'key-' + item.videoId,
-                            title: cleanTrackTitle(item.title),
-                            artist: cleanArtistName(item.author),
-                            duration: item.lengthSeconds > 0 ? item.lengthSeconds : 0,
-                            cover: `https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`,
-                            audioUrl: null,
-                            streamKey: item.videoId
-                        });
-                        if (list.length >= 10) break;
-                    }
-                }
-                if (!list.length) throw new Error('empty');
-                return list;
-            });
-            try {
-                const fallbackResults = await Promise.any(mirrorTasks);
-                if (fallbackResults && fallbackResults.length) return fallbackResults;
-            } catch {}
-
-            return [];
         }
 
-        // --- FALLBACK HIDDEN STREAM CORE ---
+        // --- HIDDEN FALLBACK STREAM CORE ---
         window.onYouTubeIframeAPIReady = function () {
             const vars = {
                 autoplay: 0, controls: 0, disablekb: 1, fs: 0,
@@ -1573,21 +1560,23 @@
                     onStateChange: (e) => {
                         if (activeEngine === 'fallback') {
                             if (e.data === YT.PlayerState.PLAYING) unlockBanner.classList.add('hidden');
-                            if (e.data === YT.PlayerState.ENDED && isHost) handleAdminCommand({ action: 'NEXT' });
+                            if (e.data === YT.PlayerState.ENDED && isHost) handleAdminAction({ action: 'NEXT' });
                         }
+                    },
+                    onError: () => {
+                        if (activeEngine === 'fallback') showToast('Track unavailable, try another song');
                     }
                 }
             });
         };
 
         directAudio.addEventListener('ended', () => {
-            if (activeEngine === 'direct' && isHost) handleAdminCommand({ action: 'NEXT' });
+            if (activeEngine === 'direct' && isHost) handleAdminAction({ action: 'NEXT' });
         });
 
         directAudio.addEventListener('error', () => {
-            const curTrack = roomState.queue[roomState.trackIndex];
-            if (activeEngine === 'direct' && curTrack && curTrack.id === loadedTrackId && curTrack.streamKey) {
-                switchToFallbackEngine(curTrack.streamKey, roomState);
+            if (activeEngine === 'direct' && loadedStreamKey) {
+                switchToFallbackEngine(loadedStreamKey, roomState);
             }
         });
 
@@ -1610,7 +1599,6 @@
         function stopAllEngines() {
             clearTimeout(autoplayCheckTimer);
             activeEngine = 'none';
-            directAudio.onloadedmetadata = null;
             directAudio.pause();
             directAudio.removeAttribute('src');
             try { directAudio.load(); } catch {}
@@ -1622,6 +1610,23 @@
         function getLiveTargetTime(state) {
             const elapsed = state.isPlaying ? Math.max(0, (Date.now() - state.updatedAt) / 1000) : 0;
             return Math.max(0, state.currentTime + elapsed);
+        }
+
+        function switchToFallbackEngine(streamKey, state) {
+            directAudio.pause();
+            activeEngine = 'fallback';
+            const targetTime = getLiveTargetTime(state);
+
+            if (!streamCore || !coreReady) {
+                pendingState = state;
+                return;
+            }
+            if (state.isPlaying) {
+                streamCore.loadVideoById({ videoId: streamKey, startSeconds: targetTime });
+            } else {
+                streamCore.cueVideoById({ videoId: streamKey, startSeconds: targetTime });
+            }
+            scheduleAutoplayCheck(state);
         }
 
         function tryPlayDirectAudio() {
@@ -1648,47 +1653,24 @@
                         unlockBanner.classList.remove('hidden');
                     }
                 }
-            }, 1300);
+            }, 1400);
         }
 
-        function switchToFallbackEngine(streamKey, state) {
-            directAudio.pause();
-            activeEngine = 'fallback';
-            const targetTime = getLiveTargetTime(state);
-
-            if (!streamCore || !coreReady) {
-                pendingState = state;
-                return;
-            }
-            if (state.isPlaying) {
-                streamCore.loadVideoById({ videoId: streamKey, startSeconds: targetTime });
-            } else {
-                streamCore.cueVideoById({ videoId: streamKey, startSeconds: targetTime });
-            }
-            scheduleAutoplayCheck(state);
-        }
-
-        async function loadExactTrack(track) {
+        async function loadTrackSmart(track) {
             const myToken = ++loadToken;
-            loadedTrackId = track.id;
+            loadedStreamKey = track.streamKey;
 
-            // Cleanly stop any previous playback so old songs NEVER bleed in
-            directAudio.onloadedmetadata = null;
             directAudio.pause();
-            if (streamCore && coreReady && typeof streamCore.stopVideo === 'function') {
-                try { streamCore.stopVideo(); } catch {}
+            if (streamCore && coreReady && typeof streamCore.pauseVideo === 'function') {
+                try { streamCore.pauseVideo(); } catch {}
             }
 
-            // Direct ad-free URL already included by Admin -> play immediately!
-            let urlToPlay = track.audioUrl || null;
-            if (!urlToPlay && track.streamKey) {
-                urlToPlay = await resolveMirrorDirectAudio(track.streamKey);
-            }
+            const directUrl = await resolveDirectAudioUrl(track.streamKey);
             if (myToken !== loadToken) return;
 
-            if (urlToPlay) {
+            if (directUrl) {
                 activeEngine = 'direct';
-                directAudio.src = urlToPlay;
+                directAudio.src = directUrl;
                 directAudio.onloadedmetadata = () => {
                     if (myToken !== loadToken) return;
                     const t = getLiveTargetTime(roomState);
@@ -1697,23 +1679,26 @@
                 };
                 directAudio.load();
                 scheduleAutoplayCheck(roomState);
-            } else if (track.streamKey) {
+            } else {
                 switchToFallbackEngine(track.streamKey, roomState);
             }
         }
 
         function applyRoomStateToPlayer(state, forceSeek = false) {
             if (!state.queue.length || state.trackIndex < 0 || !state.queue[state.trackIndex]) {
-                loadedTrackId = null;
+                loadedStreamKey = null;
                 loadToken++;
                 stopAllEngines();
                 trackTitle.textContent = 'No track playing';
-                trackSub.textContent = isHost ? 'Search a song from the top right' : 'Waiting for room admin to play a song';
+                trackSub.textContent = isHost
+                    ? 'Search a song from the top right'
+                    : 'Waiting for admin to play a song';
                 discArt.classList.remove('loaded');
                 discArt.removeAttribute('src');
                 dynamicBackdrop.classList.remove('active');
                 vinylDisc.classList.remove('playing');
                 discGlow.classList.remove('active');
+                eqBars.classList.remove('playing');
                 playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
                 seekBar.value = 0;
                 curTimeText.textContent = '0:00';
@@ -1729,6 +1714,7 @@
             trackSub.textContent = track.artist + (state.isPlaying ? ' • Synced' : ' • Paused');
             vinylDisc.classList.toggle('playing', state.isPlaying);
             discGlow.classList.toggle('active', state.isPlaying);
+            eqBars.classList.toggle('playing', state.isPlaying);
             playPauseBtn.innerHTML = state.isPlaying
                 ? '<i class="fas fa-pause"></i>'
                 : '<i class="fas fa-play"></i>';
@@ -1745,15 +1731,15 @@
                 dynamicBackdrop.classList.remove('active');
             }
 
-            if (loadedTrackId !== track.id) {
-                loadExactTrack(track);
+            if (loadedStreamKey !== track.streamKey) {
+                loadTrackSmart(track);
                 return;
             }
 
             if (activeEngine === 'direct') {
                 const localT = directAudio.currentTime || 0;
-                if ((forceSeek || Math.abs(localT - targetTime) > 1.25) && isFinite(targetTime) && directAudio.readyState >= 1) {
-                    directAudio.currentTime = Math.min(targetTime, directAudio.duration || targetTime);
+                if ((forceSeek || Math.abs(localT - targetTime) > 1.3) && isFinite(targetTime) && directAudio.readyState >= 1) {
+                    directAudio.currentTime = targetTime;
                 }
                 if (state.isPlaying) {
                     if (directAudio.paused) tryPlayDirectAudio();
@@ -1780,9 +1766,7 @@
             unlockBanner.classList.add('hidden');
             if (activeEngine === 'direct') {
                 const t = getLiveTargetTime(roomState);
-                if (isFinite(t) && directAudio.readyState >= 1) {
-                    directAudio.currentTime = Math.min(t, directAudio.duration || t);
-                }
+                if (isFinite(t) && directAudio.readyState >= 1) directAudio.currentTime = t;
                 tryPlayDirectAudio();
             } else if (activeEngine === 'fallback' && streamCore && coreReady) {
                 applyRoomStateToPlayer(roomState, true);
@@ -1790,7 +1774,92 @@
             }
         });
 
-        // --- ADMIN-ONLY SEARCH DROPDOWN ---
+        // --- ADMIN-ONLY SONG SEARCH ---
+        function parseMirrorResults(kind, data) {
+            const list = [];
+            if (kind === 'piped' && data && Array.isArray(data.items)) {
+                for (const item of data.items) {
+                    if (item.type && item.type !== 'stream') continue;
+                    const key = extractStreamKey(item.url || '');
+                    if (!key) continue;
+                    list.push({
+                        streamKey: key,
+                        title: cleanTrackTitle(item.title),
+                        artist: cleanArtistName(item.uploaderName),
+                        duration: item.duration > 0 ? item.duration : 0,
+                        cover: `https://i.ytimg.com/vi/${key}/hqdefault.jpg`
+                    });
+                    if (list.length >= 10) break;
+                }
+            } else if (kind === 'inv' && Array.isArray(data)) {
+                for (const item of data) {
+                    if (item.type && item.type !== 'video') continue;
+                    const key = item.videoId;
+                    if (!key || key.length !== 11) continue;
+                    list.push({
+                        streamKey: key,
+                        title: cleanTrackTitle(item.title),
+                        artist: cleanArtistName(item.author),
+                        duration: item.lengthSeconds > 0 ? item.lengthSeconds : 0,
+                        cover: `https://i.ytimg.com/vi/${key}/hqdefault.jpg`
+                    });
+                    if (list.length >= 10) break;
+                }
+            }
+            return list;
+        }
+
+        async function searchTracksOnline(query) {
+            const directKey = extractStreamKey(query);
+            if (directKey) {
+                let title = 'Audio Track', artist = 'Live Stream';
+                try {
+                    const meta = await fetchWithTimeout(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${directKey}`, 3500);
+                    if (meta && meta.title) title = cleanTrackTitle(meta.title);
+                    if (meta && meta.author_name) artist = cleanArtistName(meta.author_name);
+                } catch {}
+                return [{
+                    streamKey: directKey, title, artist, duration: 0,
+                    cover: `https://i.ytimg.com/vi/${directKey}/hqdefault.jpg`
+                }];
+            }
+
+            if (OPTIONAL_SEARCH_KEY) {
+                try {
+                    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(query)}&key=${encodeURIComponent(OPTIONAL_SEARCH_KEY)}`;
+                    const data = await fetchWithTimeout(url, 5000);
+                    if (data && Array.isArray(data.items) && data.items.length) {
+                        return data.items.map((it) => ({
+                            streamKey: it.id.videoId,
+                            title: cleanTrackTitle(it.snippet.title),
+                            artist: cleanArtistName(it.snippet.channelTitle),
+                            duration: 0,
+                            cover: `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`
+                        }));
+                    }
+                } catch {}
+            }
+
+            const q = encodeURIComponent(query + ' song');
+            for (let i = 0; i < MIRRORS.length; i += 3) {
+                const batch = MIRRORS.slice(i, i + 3);
+                const promises = batch.map(async (m) => {
+                    const endpoint = m.kind === 'piped'
+                        ? `${m.url}/search?q=${q}&filter=music_songs`
+                        : `${m.url}/api/v1/search?q=${q}&type=video`;
+                    const raw = await fetchWithTimeout(endpoint, 4800);
+                    const parsed = parseMirrorResults(m.kind, raw);
+                    if (!parsed.length) throw new Error('empty');
+                    return parsed;
+                });
+                try {
+                    const winner = await Promise.any(promises);
+                    if (winner && winner.length) return winner;
+                } catch {}
+            }
+            return [];
+        }
+
         function renderSearchDropdown(results) {
             searchDropdown.innerHTML = '';
             searchDropdown.classList.remove('hidden');
@@ -1822,14 +1891,13 @@
                 const pickTrack = (playNow) => {
                     if (!isHost) return;
                     const songObj = {
-                        id: item.id + '-' + Date.now(),
+                        id: 'trk-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+                        streamKey: item.streamKey,
                         title: item.title,
                         artist: item.artist,
-                        cover: item.cover,
-                        audioUrl: item.audioUrl || null,
-                        streamKey: item.streamKey || null
+                        cover: item.cover
                     };
-                    handleAdminCommand({ action: 'ADD_SONG', song: songObj, playNow });
+                    handleAdminAction({ action: 'ADD_SONG', song: songObj, playNow });
                     searchDropdown.classList.add('hidden');
                     searchInput.value = '';
                     showToast(playNow ? ('Playing: ' + item.title) : ('Added to queue: ' + item.title));
@@ -1844,7 +1912,7 @@
 
         searchForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!isHost) return showToast('Only the room admin can select songs');
+            if (!isHost) return showToast('Only room admin can search and play songs');
             const q = searchInput.value.trim();
             if (!q) return showToast('Enter a song or artist name');
 
@@ -1861,7 +1929,7 @@
             if (!searchWrap.contains(e.target)) searchDropdown.classList.add('hidden');
         });
 
-        // --- LIVE-TO-LIVE TRANSPARENT CHAT (ZERO STORAGE, SENDER NAME + MESSAGE) ---
+        // --- LIVE-TO-LIVE TRANSPARENT CHAT (SENDER NAME + MESSAGE, ZERO SAVING) ---
         function appendChatLine(msgObj) {
             if (msgObj.id) {
                 if (seenMsgIds.has(msgObj.id)) return;
@@ -1880,7 +1948,7 @@
                 const isMine = currentUser && msgObj.senderId === currentUser.id;
                 line.className = 'chat-line' + (isMine ? ' mine' : '');
                 line.innerHTML = `
-                    <span class="msg-sender">${escapeHtml(msgObj.sender)}</span>
+                    <span class="msg-sender">${escapeHtml(msgObj.sender)}${msgObj.isAdmin ? ' ★' : ''}</span>
                     <span class="msg-body">${escapeHtml(msgObj.text)}</span>
                 `;
             }
@@ -1895,8 +1963,8 @@
         function publishRelay(obj) {
             if (!relayClient || !relayClient.connected || !roomTopic) return;
             try {
-                // retain: false -> strictly temporary live-to-live relay (zero saving!)
-                relayClient.publish(roomTopic, JSON.stringify({ ...obj, rc: roomCode }), { qos: 0, retain: false });
+                // retain: false -> 100% live-to-live temporary delivery, nothing stored on relay
+                relayClient.publish(roomTopic, JSON.stringify(obj), { qos: 0, retain: false });
             } catch {}
         }
 
@@ -1914,6 +1982,7 @@
                 id: 'c-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
                 senderId: currentUser.id,
                 sender: currentUser.name,
+                isAdmin: isHost,
                 text: text
             };
             appendChatLine(msgObj);
@@ -1932,15 +2001,6 @@
                 topUserName.textContent = currentUser.name;
                 topUserType.textContent = currentUser.isGuest ? 'Guest Session' : 'Temporary Session';
             }
-        }
-
-        function applyRoleUI() {
-            // Strictly Admin-Only Controls: Search bar, Play/Pause, Next/Prev, Seek bar
-            searchWrap.classList.toggle('hidden', !isHost);
-            listenerRolePill.classList.toggle('hidden', isHost);
-            adminControls.classList.toggle('hidden', !isHost);
-            listenerControls.classList.toggle('hidden', isHost);
-            seekBar.disabled = !isHost;
         }
 
         function enterWithTempUser(name, isGuest) {
@@ -1972,7 +2032,15 @@
             setView('auth');
         });
 
-        // --- ROOM MEMBERS & ADMIN SYNC LOGIC ---
+        // --- ROOM ROLE PERMISSIONS (ADMIN CONTROLS ONLY) ---
+        function applyRoleUI() {
+            searchWrap.classList.toggle('hidden', !isHost);
+            listenerRolePill.classList.toggle('hidden', isHost);
+            adminControls.classList.toggle('hidden', !isHost);
+            listenerControls.classList.toggle('hidden', isHost);
+            seekBar.disabled = !isHost;
+        }
+
         function renderMembers() {
             const count = roomMembers.length;
             memberCountTop.textContent = count;
@@ -1981,7 +2049,7 @@
             roomMembers.forEach((m) => {
                 const chip = document.createElement('span');
                 chip.className = 'listener-chip' + (m.isHost ? ' host' : '');
-                chip.innerHTML = `<i class="fas ${m.isHost ? 'fa-crown' : 'fa-user'}"></i> ${escapeHtml(m.name)}${m.isHost ? ' (Admin)' : ''}`;
+                chip.innerHTML = `<i class="fas ${m.isHost ? 'fa-crown' : 'fa-user'}"></i> ${escapeHtml(m.name)}`;
                 listenersStrip.appendChild(chip);
             });
         }
@@ -1992,10 +2060,9 @@
                 if (uid !== currentUser.id && (now - membersMap[uid].lastSeen) > 16000) {
                     const goneName = membersMap[uid].name;
                     delete membersMap[uid];
-                    publishRelay({
-                        type: 'CHAT',
-                        msg: { id: 'sys-' + Date.now() + '-' + uid, system: true, text: goneName + ' disconnected' }
-                    });
+                    const sysMsg = { id: 'sys-' + Date.now() + '-' + uid, system: true, text: goneName + ' disconnected' };
+                    appendChatLine(sysMsg);
+                    publishRelay({ type: 'CHAT', msg: sysMsg });
                 }
             });
             roomMembers = Object.values(membersMap).sort((a, b) => (b.isHost ? 1 : 0) - (a.isHost ? 1 : 0));
@@ -2020,8 +2087,8 @@
             });
         }
 
-        // ONLY ROOM ADMIN CAN EXECUTE PLAYBACK/SONG COMMANDS
-        function handleAdminCommand(cmd) {
+        // Strict Admin-Only Playback Handler
+        function handleAdminAction(cmd) {
             if (!isHost) return;
             const hasSongs = roomState.queue.length > 0;
             const nowTime = getCurrentPlaybackTime();
@@ -2051,6 +2118,9 @@
                     roomState.currentTime = 0;
                     roomState.isPlaying = true;
                 }
+            } else if (cmd.action === 'REQUEST_SYNC') {
+                broadcastHostState(true);
+                return;
             }
 
             roomState.updatedAt = Date.now();
@@ -2059,40 +2129,24 @@
             broadcastHostState(force);
         }
 
-        // Connect to Live Relay with Automatic Backup Broker Failover
-        function connectRelayClient(brokerIndex, onConnected, onAllFailed) {
+        function connectRelayClient(onConnected) {
             if (typeof mqtt === 'undefined') {
-                onAllFailed('Live relay library failed to load');
-                return;
+                showToast('Live relay library failed to load');
+                return null;
             }
-            const brokerUrl = RELAY_BROKERS[brokerIndex];
             const clientId = 'vsh_' + Math.random().toString(16).slice(2, 10) + '_' + Date.now().toString(36);
-            const client = mqtt.connect(brokerUrl, {
+            const client = mqtt.connect(RELAY_URL, {
                 clientId: clientId,
                 clean: true,
-                connectTimeout: 5500,
+                connectTimeout: 8000,
                 reconnectPeriod: 2500,
                 keepalive: 30
             });
 
-            let settled = false;
-            const failoverTimer = setTimeout(() => {
-                if (!settled) {
-                    settled = true;
-                    try { client.end(true); } catch {}
-                    if (brokerIndex + 1 < RELAY_BROKERS.length) {
-                        connectRelayClient(brokerIndex + 1, onConnected, onAllFailed);
-                    } else {
-                        onAllFailed('Live relay servers busy, please retry');
-                    }
-                }
-            }, 6000);
-
+            let fired = false;
             client.on('connect', () => {
-                if (!settled) {
-                    settled = true;
-                    clearTimeout(failoverTimer);
-                    relayClient = client;
+                if (!fired) {
+                    fired = true;
                     onConnected(client);
                 } else if (roomTopic) {
                     client.subscribe(roomTopic);
@@ -2101,27 +2155,37 @@
             });
 
             client.on('offline', () => {
-                if (settled) setSyncBadge('Reconnecting...', false);
+                setSyncBadge('Reconnecting...', false);
             });
+
+            return client;
         }
 
-        // --- CREATE ROOM (ADMIN) ---
+        // --- CREATE ROOM (BECOME ADMIN) ---
         createRoomBtn.addEventListener('click', () => {
             createRoomBtn.disabled = true;
             const code = generateRoomCode();
             roomCode = code;
             roomTopic = TOPIC_PREFIX + code;
             isHost = true;
-            roomHostId = currentUser.id;
             seenMsgIds.clear();
-            loadedTrackId = null;
+            loadedStreamKey = null;
 
             membersMap = {};
             membersMap[currentUser.id] = { id: currentUser.id, name: currentUser.name, isHost: true, lastSeen: Date.now() };
             roomMembers = [membersMap[currentUser.id]];
             roomState = { queue: [], trackIndex: -1, isPlaying: false, currentTime: 0, updatedAt: Date.now() };
 
-            connectRelayClient(0, (client) => {
+            const timeout = setTimeout(() => {
+                if (!relayClient || !relayClient.connected) {
+                    createRoomBtn.disabled = false;
+                    showToast('Relay server busy, please try again');
+                    leaveRoom(true);
+                }
+            }, 9000);
+
+            relayClient = connectRelayClient((client) => {
+                clearTimeout(timeout);
                 client.subscribe(roomTopic, { qos: 0 }, (err) => {
                     createRoomBtn.disabled = false;
                     if (err) {
@@ -2131,7 +2195,7 @@
                     enterRoomUI(code);
                     setSyncBadge('Admin', true);
                     applyRoomStateToPlayer(roomState, true);
-                    appendChatLine({ id: 'sys-init', system: true, text: 'Room ' + code + ' is live (You are Admin)' });
+                    appendChatLine({ id: 'sys-init', system: true, text: 'Room ' + code + ' is live • You are Admin' });
                     showToast('Room created: ' + code);
 
                     clearInterval(heartbeatTimer);
@@ -2140,14 +2204,13 @@
                         membersMap[currentUser.id].lastSeen = Date.now();
                         rebuildMembersArray();
                         broadcastHostState(false);
-                    }, 3200);
+                    }, 3500);
                 });
 
                 client.on('message', (topic, payload) => {
                     if (topic !== roomTopic) return;
                     let data;
                     try { data = JSON.parse(payload.toString()); } catch { return; }
-                    if (data.rc && data.rc !== roomCode) return;
 
                     if (data.type === 'JOIN_REQ' && data.user && data.user.id) {
                         const isNew = !membersMap[data.user.id];
@@ -2166,8 +2229,6 @@
                         }
                     } else if (data.type === 'ALIVE' && data.userId && membersMap[data.userId]) {
                         membersMap[data.userId].lastSeen = Date.now();
-                    } else if (data.type === 'REQUEST_SYNC') {
-                        broadcastHostState(true);
                     } else if (data.type === 'LEAVE' && data.userId && membersMap[data.userId]) {
                         const leftName = membersMap[data.userId].name;
                         delete membersMap[data.userId];
@@ -2176,19 +2237,17 @@
                         const sysMsg = { id: 'left-' + data.userId + '-' + Date.now(), system: true, text: leftName + ' left' };
                         appendChatLine(sysMsg);
                         publishRelay({ type: 'CHAT', msg: sysMsg });
+                    } else if (data.type === 'REQ_SYNC') {
+                        // Non-admins can ONLY request a timestamp sync; all playback controls remain strictly Admin-only!
+                        broadcastHostState(true);
                     } else if (data.type === 'CHAT' && data.msg) {
                         appendChatLine(data.msg);
                     }
-                    // Note: Non-admin playback commands are strictly ignored!
                 });
-            }, (errMsg) => {
-                createRoomBtn.disabled = false;
-                showToast(errMsg);
-                leaveRoom(true);
             });
         });
 
-        // --- JOIN ROOM (LISTENER) ---
+        // --- JOIN ROOM (LISTENER MODE) ---
         joinRoomBtn.addEventListener('click', () => {
             const code = joinCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             if (code.length < 4) return showToast('Enter a valid 6-character code');
@@ -2197,9 +2256,8 @@
             roomCode = code;
             roomTopic = TOPIC_PREFIX + code;
             isHost = false;
-            roomHostId = '';
             seenMsgIds.clear();
-            loadedTrackId = null;
+            loadedStreamKey = null;
 
             let joinedConfirmed = false;
 
@@ -2209,9 +2267,9 @@
                     showToast('Room not found or admin is offline');
                     leaveRoom(true);
                 }
-            }, 9000);
+            }, 8500);
 
-            connectRelayClient(0, (client) => {
+            relayClient = connectRelayClient((client) => {
                 client.subscribe(roomTopic, { qos: 0 }, (err) => {
                     if (err) {
                         clearTimeout(failTimeout);
@@ -2226,19 +2284,17 @@
                     joinRetryTimer = setInterval(() => {
                         if (joinedConfirmed) return clearInterval(joinRetryTimer);
                         sendJoinPing();
-                    }, 1200);
+                    }, 1300);
                 });
 
                 client.on('message', (topic, payload) => {
                     if (topic !== roomTopic) return;
                     let data;
                     try { data = JSON.parse(payload.toString()); } catch { return; }
-                    if (data.rc && data.rc !== roomCode) return;
 
-                    if (data.type === 'SYNC' && data.state && data.hostId) {
+                    if (data.type === 'SYNC' && data.state) {
                         if (!joinedConfirmed) {
                             joinedConfirmed = true;
-                            roomHostId = data.hostId;
                             clearTimeout(failTimeout);
                             clearInterval(joinRetryTimer);
                             joinRoomBtn.disabled = false;
@@ -2251,7 +2307,6 @@
                                 publishRelay({ type: 'ALIVE', userId: currentUser.id });
                             }, 5000);
                         }
-                        if (data.hostId !== roomHostId) return;
 
                         roomState = data.state;
                         if (Array.isArray(data.members)) {
@@ -2266,11 +2321,6 @@
                         leaveRoom(true);
                     }
                 });
-            }, (errMsg) => {
-                clearTimeout(failTimeout);
-                joinRoomBtn.disabled = false;
-                showToast(errMsg);
-                leaveRoom(true);
             });
         });
 
@@ -2310,7 +2360,7 @@
             searchDropdown.classList.add('hidden');
             dynamicBackdrop.classList.remove('active');
             chatStream.innerHTML = '<div class="chat-spacer"></div>';
-            loadedTrackId = null;
+            loadedStreamKey = null;
 
             if (relayClient) {
                 if (relayClient.connected && roomTopic && currentUser) {
@@ -2325,7 +2375,6 @@
 
             roomTopic = '';
             roomCode = '';
-            roomHostId = '';
             membersMap = {};
             roomMembers = [];
 
@@ -2342,7 +2391,7 @@
             }
         });
 
-        // --- CONTROLS ---
+        // --- PLAYER & ROOM CONTROLS ---
         leaveRoomBtn.addEventListener('click', () => leaveRoom(false));
 
         copyCodeBtn.addEventListener('click', () => {
@@ -2352,20 +2401,17 @@
                 .catch(() => showToast('Room code: ' + roomCode));
         });
 
-        // Admin-only playback buttons
-        playPauseBtn.addEventListener('click', () => handleAdminCommand({ action: 'TOGGLE_PLAY' }));
-        prevBtn.addEventListener('click', () => handleAdminCommand({ action: 'PREV' }));
-        nextBtn.addEventListener('click', () => handleAdminCommand({ action: 'NEXT' }));
-        adminResyncBtn.addEventListener('click', () => {
-            if (!isHost) return;
-            broadcastHostState(true);
-            showToast('Synced all listeners');
+        playPauseBtn.addEventListener('click', () => handleAdminAction({ action: 'TOGGLE_PLAY' }));
+        prevBtn.addEventListener('click', () => handleAdminAction({ action: 'PREV' }));
+        nextBtn.addEventListener('click', () => handleAdminAction({ action: 'NEXT' }));
+        resyncBtn.addEventListener('click', () => {
+            handleAdminAction({ action: 'REQUEST_SYNC' });
+            showToast('Synced everyone');
         });
 
-        // Listener-only re-sync button
         listenerResyncBtn.addEventListener('click', () => {
-            publishRelay({ type: 'REQUEST_SYNC', userId: currentUser.id });
-            showToast('Re-syncing with admin...');
+            publishRelay({ type: 'REQ_SYNC', userId: currentUser.id });
+            showToast('Sync requested');
         });
 
         seekBar.addEventListener('input', () => {
@@ -2376,7 +2422,7 @@
         seekBar.addEventListener('change', () => {
             if (!isHost) return;
             isSeeking = false;
-            handleAdminCommand({ action: 'SEEK', time: Number(seekBar.value) });
+            handleAdminAction({ action: 'SEEK', time: Number(seekBar.value) });
         });
     })();
     </script>
