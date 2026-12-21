@@ -10,12 +10,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-dark: #060810;
+            --bg-dark: #05070e;
             --glass-bg: rgba(255, 255, 255, 0.055);
             --glass-border: rgba(255, 255, 255, 0.13);
             --glass-highlight: rgba(255, 255, 255, 0.24);
             --text-main: #f6f8ff;
-            --text-muted: #94a0b8;
+            --text-muted: #98a4bd;
             --accent-1: #7c5cff;
             --accent-2: #38bdf8;
             --success: #34d399;
@@ -35,7 +35,22 @@
             background: var(--bg-dark);
             color: var(--text-main);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            touch-action: manipulation;
         }
+
+        /* Dynamic Blurred Album Art Backdrop */
+        #dynamicBackdrop {
+            position: fixed;
+            inset: -40px;
+            z-index: 0;
+            background-size: cover;
+            background-position: center;
+            filter: blur(58px) saturate(1.45) brightness(0.36);
+            opacity: 0;
+            transition: opacity 0.9s ease, background-image 0.9s ease;
+            pointer-events: none;
+        }
+        #dynamicBackdrop.active { opacity: 1; }
 
         /* Ambient Liquid Aurora Background */
         .ambient-bg {
@@ -53,21 +68,21 @@
             animation: floatOrb 18s ease-in-out infinite alternate;
         }
         .orb-1 {
-            width: 380px; height: 380px;
-            background: radial-gradient(circle, #6d4aff, #4338ca);
-            top: -110px; left: -90px;
+            width: 390px; height: 390px;
+            background: radial-gradient(circle, #6d4aff, #3730a3);
+            top: -120px; left: -90px;
         }
         .orb-2 {
-            width: 340px; height: 340px;
-            background: radial-gradient(circle, #0ea5e9, #2563eb);
-            bottom: -110px; right: -90px;
+            width: 360px; height: 360px;
+            background: radial-gradient(circle, #0ea5e9, #1d4ed8);
+            bottom: -120px; right: -90px;
             animation-delay: -7s;
         }
         .orb-3 {
             width: 260px; height: 260px;
-            background: radial-gradient(circle, #ec4899, #8b5cf6);
-            top: 42%; left: 50%;
-            opacity: 0.22;
+            background: radial-gradient(circle, #ec4899, #7c3aed);
+            top: 40%; left: 48%;
+            opacity: 0.24;
             animation-delay: -12s;
         }
         @keyframes floatOrb {
@@ -80,18 +95,18 @@
             inset: 0;
             z-index: 1;
             pointer-events: none;
-            background: radial-gradient(circle at 50% 45%, transparent 44%, rgba(3, 5, 12, 0.68) 100%);
+            background: radial-gradient(circle at 50% 46%, transparent 38%, rgba(3, 5, 12, 0.72) 100%);
         }
 
-        /* Fixed Single-Screen Shell (Zero Page Scroll) */
+        /* Single-Screen App Shell (Strict Zero Page Scroll) */
         .app-shell {
             position: relative;
             z-index: 2;
             height: 100dvh;
             width: 100%;
-            max-width: 1120px;
+            max-width: 1140px;
             margin: 0 auto;
-            padding: 14px 16px 46px;
+            padding: 12px 16px 42px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -109,7 +124,7 @@
 
         .hidden { display: none !important; }
 
-        /* ================= TOP BAR (LOBBY) ================= */
+        /* ================= LOBBY TOP BAR ================= */
         .top-bar {
             flex-shrink: 0;
             display: flex;
@@ -118,7 +133,7 @@
             gap: 12px;
             padding: 10px 15px;
             border-radius: 18px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
         .brand-mini {
             display: flex;
@@ -271,7 +286,7 @@
             gap: 6px;
         }
 
-        /* ================= VIEW 2: LOBBY (2 BOXES, SINGLE SCREEN) ================= */
+        /* ================= VIEW 2: LOBBY (2 BOXES) ================= */
         #lobbyView {
             flex: 1;
             min-height: 0;
@@ -300,10 +315,7 @@
             min-height: 220px;
             transition: transform 0.2s ease, border-color 0.2s ease;
         }
-        .action-box:hover {
-            transform: translateY(-2px);
-            border-color: rgba(255, 255, 255, 0.24);
-        }
+        .action-box:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.24); }
         .box-icon {
             width: 46px; height: 46px;
             border-radius: 14px;
@@ -333,17 +345,18 @@
             font-size: 15px;
         }
 
-        /* ================= VIEW 3: SINGLE-SCREEN ROOM (NO SCROLL) ================= */
+        /* ================= VIEW 3: LAYERED SINGLE-SCREEN ROOM ================= */
         #roomView {
             flex: 1;
             min-height: 0;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
             overflow: hidden;
+            position: relative;
         }
 
-        /* Top Strip + Compact Top-Right Search Bar */
+        /* Room Top Header + Compact Top-Right Search Bar */
         .room-top {
             flex-shrink: 0;
             display: flex;
@@ -353,7 +366,7 @@
             padding: 8px 12px;
             border-radius: 18px;
             position: relative;
-            z-index: 40;
+            z-index: 45;
         }
         .room-left {
             display: flex;
@@ -368,7 +381,7 @@
             gap: 6px;
             padding: 6px 10px;
             border-radius: 11px;
-            background: rgba(124, 92, 255, 0.20);
+            background: rgba(124, 92, 255, 0.22);
             border: 1px solid rgba(124, 92, 255, 0.46);
             font-weight: 700;
             font-size: 12.5px;
@@ -407,10 +420,10 @@
             white-space: nowrap;
         }
 
-        /* Compact Top-Right Search Bar */
+        /* Compact Top-Right Song Search Bar */
         .top-search-wrap {
             position: relative;
-            width: 235px;
+            width: 230px;
             flex-shrink: 0;
         }
         .top-search-form {
@@ -423,7 +436,7 @@
         }
         .top-search-form:focus-within {
             border-color: rgba(124, 92, 255, 0.85);
-            background: rgba(0, 0, 0, 0.52);
+            background: rgba(0, 0, 0, 0.54);
         }
         .top-search-input {
             flex: 1;
@@ -454,11 +467,11 @@
             right: 0;
             width: 320px;
             max-width: calc(100vw - 28px);
-            max-height: 56dvh;
+            max-height: 55dvh;
             overflow-y: auto;
             border-radius: 18px;
             padding: 8px;
-            background: rgba(10, 14, 28, 0.92);
+            background: rgba(10, 14, 28, 0.94);
             backdrop-filter: blur(26px);
             -webkit-backdrop-filter: blur(26px);
             border: 1px solid rgba(255, 255, 255, 0.16);
@@ -466,7 +479,7 @@
             display: flex;
             flex-direction: column;
             gap: 5px;
-            z-index: 70;
+            z-index: 80;
         }
         .search-state { padding: 18px 10px; text-align: center; font-size: 12px; color: var(--text-muted); }
         .result-item {
@@ -506,39 +519,39 @@
             place-items: center;
         }
 
-        /* ================= MAIN ROOM SPLIT (LEFT: PLAYER + MEMBERS | RIGHT: FULL-HEIGHT TRANSPARENT CHAT) ================= */
-        .room-main {
+        /* ================= LAYERED STAGE: MUSIC PLAYER IN BACK + TRANSPARENT CHAT OVERLAY ON RIGHT ================= */
+        .room-stage {
             flex: 1;
             min-height: 0;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 310px;
-            gap: 18px;
-            overflow: hidden;
-        }
-
-        /* Left Column: Player & Member Names */
-        .player-pane {
-            min-height: 0;
-            min-width: 0;
+            position: relative;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
             overflow: hidden;
         }
-        .player-card {
+
+        /* BACK LAYER: Aesthetic Music Player + Room Members */
+        .player-back-layer {
+            position: relative;
+            z-index: 2;
             width: 100%;
-            max-width: 440px;
-            border-radius: 26px;
-            padding: 22px 20px 18px;
+            max-width: 470px;
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
+            padding: 18px 20px;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.045);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
         }
+
         .disc-wrap {
             position: relative;
-            width: 146px; height: 146px;
+            width: 162px; height: 162px;
             margin-bottom: 16px;
             display: grid;
             place-items: center;
@@ -546,23 +559,23 @@
         }
         .disc-glow {
             position: absolute;
-            inset: -14px;
+            inset: -18px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(124,92,255,0.55), rgba(56,189,248,0.20), transparent 72%);
-            opacity: 0.48;
-            transition: opacity 0.4s ease, transform 0.4s ease;
+            background: radial-gradient(circle, rgba(124,92,255,0.58), rgba(56,189,248,0.22), transparent 72%);
+            opacity: 0.46;
+            transition: opacity 0.45s ease, transform 0.45s ease;
         }
-        .disc-glow.active { opacity: 0.85; transform: scale(1.06); }
+        .disc-glow.active { opacity: 0.88; transform: scale(1.08); }
         .disc {
             position: relative;
-            width: 138px; height: 138px;
+            width: 154px; height: 154px;
             border-radius: 50%;
             overflow: hidden;
             background:
-                radial-gradient(circle at center, #0a0e1c 0 16px, rgba(255,255,255,0.16) 17px 19px, transparent 20px),
-                conic-gradient(from 0deg, #171c34, #2b2154, #122645, #291a45, #171c34);
+                radial-gradient(circle at center, #090d1b 0 17px, rgba(255,255,255,0.16) 18px 20px, transparent 21px),
+                conic-gradient(from 0deg, #171c34, #2c2156, #112645, #2a1a46, #171c34);
             border: 2px solid rgba(255, 255, 255, 0.24);
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56);
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.58);
             display: grid;
             place-items: center;
             animation: spinDisc 14s linear infinite;
@@ -582,9 +595,9 @@
         .disc-center-hole {
             position: relative;
             z-index: 2;
-            width: 34px; height: 34px;
+            width: 38px; height: 38px;
             border-radius: 50%;
-            background: rgba(6, 8, 16, 0.90);
+            background: rgba(5, 7, 14, 0.90);
             border: 2px solid rgba(255, 255, 255, 0.34);
             display: grid;
             place-items: center;
@@ -597,9 +610,9 @@
         }
 
         .track-title {
-            font-size: 17px;
+            font-size: 18px;
             font-weight: 700;
-            letter-spacing: -0.2px;
+            letter-spacing: -0.25px;
             max-width: 100%;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -619,8 +632,8 @@
             margin-top: 10px;
             padding: 7px 14px;
             border-radius: 999px;
-            background: rgba(52, 211, 153, 0.18);
-            border: 1px solid rgba(52, 211, 153, 0.48);
+            background: rgba(52, 211, 153, 0.20);
+            border: 1px solid rgba(52, 211, 153, 0.52);
             color: #a7f3d0;
             font-size: 11.5px;
             font-weight: 600;
@@ -630,7 +643,7 @@
             gap: 6px;
         }
 
-        .progress-area { width: 100%; margin-top: 14px; }
+        .progress-area { width: 100%; margin-top: 15px; }
         .seek-slider {
             -webkit-appearance: none;
             appearance: none;
@@ -663,11 +676,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 14px;
+            gap: 15px;
             margin-top: 14px;
         }
         .ctrl-btn {
-            width: 40px; height: 40px;
+            width: 42px; height: 42px;
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.16);
             background: rgba(255, 255, 255, 0.08);
@@ -681,26 +694,25 @@
         .ctrl-btn:hover { background: rgba(255, 255, 255, 0.16); }
         .ctrl-btn:active { transform: scale(0.92); }
         .ctrl-btn.play-main {
-            width: 54px; height: 54px;
+            width: 56px; height: 56px;
             border: none;
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-            font-size: 18px;
-            box-shadow: 0 10px 26px rgba(124, 92, 255, 0.48);
+            font-size: 19px;
+            box-shadow: 0 10px 28px rgba(124, 92, 255, 0.50);
         }
 
-        /* Always-Visible Room Members Count + Names */
+        /* Live Members Count + Everyone's Name */
         .members-box {
             width: 100%;
-            margin-top: 16px;
+            margin-top: 15px;
             padding-top: 12px;
             border-top: 1px solid rgba(255, 255, 255, 0.09);
-            text-align: left;
         }
         .members-label {
             font-size: 11px;
             font-weight: 600;
             color: var(--text-muted);
-            margin-bottom: 8px;
+            margin-bottom: 7px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -711,7 +723,7 @@
             flex-wrap: wrap;
             justify-content: center;
             gap: 6px;
-            max-height: 62px;
+            max-height: 56px;
             overflow-y: auto;
             scrollbar-width: none;
         }
@@ -728,24 +740,27 @@
             color: #e4ebff;
         }
         .listener-chip.host {
-            background: rgba(124, 92, 255, 0.20);
+            background: rgba(124, 92, 255, 0.22);
             border-color: rgba(124, 92, 255, 0.45);
         }
 
-        /* ================= RIGHT SIDE: 100% TRANSPARENT TOP-TO-BOTTOM FLOATING CHAT ================= */
-        .transparent-chat {
-            height: 100%;
-            min-height: 0;
-            min-width: 0;
+        /* FRONT LAYER: 100% TRANSPARENT FULL-HEIGHT RIGHT-SIDE FLOATING CHAT */
+        .transparent-chat-overlay {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 315px;
+            z-index: 12;
             background: transparent;
             border: none;
             box-shadow: none;
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
-            gap: 10px;
-            padding: 4px 2px 4px 8px;
-            border-left: 1px solid rgba(255, 255, 255, 0.06);
+            gap: 8px;
+            padding: 4px 2px 4px 6px;
+            pointer-events: none; /* Player behind remains clickable! */
         }
         .chat-stream {
             flex: 1;
@@ -753,32 +768,35 @@
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 9px;
-            padding: 16px 4px 6px 2px;
-            mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 100%);
-            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 100%);
+            gap: 8px;
+            padding: 18px 4px 6px 2px;
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 100%);
             scrollbar-width: none;
+            pointer-events: none;
         }
         .chat-stream::-webkit-scrollbar { display: none; }
-        /* Push messages down cleanly while keeping full top-to-bottom scroll space */
         .chat-spacer { margin-top: auto; }
 
         .chat-line {
             background: transparent;
             padding: 2px 4px;
             font-size: 13px;
-            line-height: 1.42;
+            line-height: 1.4;
             word-wrap: break-word;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92), 0 1px 3px rgba(0, 0, 0, 0.85);
-            animation: msgFadeIn 0.22s ease;
+            text-align: right;
+            text-shadow:
+                0 2px 12px rgba(0, 0, 0, 0.96),
+                0 1px 4px rgba(0, 0, 0, 0.92);
+            animation: msgRise 0.22s ease;
         }
-        @keyframes msgFadeIn {
-            from { opacity: 0; transform: translateY(6px); }
+        @keyframes msgRise {
+            from { opacity: 0; transform: translateY(7px); }
             to { opacity: 1; transform: translateY(0); }
         }
         .chat-line.system {
             font-size: 11px;
-            color: rgba(186, 200, 228, 0.72);
+            color: rgba(190, 204, 232, 0.78);
             font-style: italic;
         }
         .msg-sender {
@@ -789,28 +807,29 @@
             color: #7dd3fc;
             margin-bottom: 1px;
         }
-        .chat-line.mine .msg-sender {
-            color: #c4b5fd;
-        }
+        .chat-line.mine .msg-sender { color: #c4b5fd; }
         .msg-body {
-            color: rgba(248, 250, 255, 0.95);
+            color: rgba(255, 255, 255, 0.96);
             font-weight: 400;
         }
 
         .chat-input-form {
             flex-shrink: 0;
+            pointer-events: auto; /* Always interactive for typing */
             display: flex;
             align-items: center;
             gap: 6px;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(10, 14, 28, 0.36);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 999px;
             padding: 4px 4px 4px 13px;
             transition: border-color 0.2s ease, background 0.2s ease;
         }
         .chat-input-form:focus-within {
-            border-color: rgba(124, 92, 255, 0.75);
-            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(124, 92, 255, 0.80);
+            background: rgba(10, 14, 28, 0.62);
         }
         .chat-input {
             flex: 1;
@@ -821,12 +840,12 @@
             font-size: 12.5px;
             outline: none;
         }
-        .chat-input::placeholder { color: rgba(176, 188, 212, 0.65); }
+        .chat-input::placeholder { color: rgba(186, 198, 224, 0.72); }
         .chat-send-btn {
             width: 28px; height: 28px;
             border-radius: 50%;
             border: none;
-            background: rgba(124, 92, 255, 0.75);
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
             color: #ffffff;
             font-size: 11px;
             cursor: pointer;
@@ -834,7 +853,6 @@
             place-items: center;
             flex-shrink: 0;
         }
-        .chat-send-btn:hover { background: var(--accent-1); }
 
         /* Invisible Background Audio Engine */
         #hiddenAudioEngine {
@@ -856,7 +874,7 @@
             z-index: 95;
             padding: 8px 16px;
             border-radius: 999px;
-            background: rgba(13, 18, 34, 0.90);
+            background: rgba(13, 18, 34, 0.92);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             border: 1px solid rgba(255, 255, 255, 0.18);
@@ -876,13 +894,13 @@
         /* Fixed Bottom-Center Credit */
         .footer-credit {
             position: fixed;
-            bottom: 10px;
+            bottom: 9px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 40;
             padding: 4px 14px;
             border-radius: 999px;
-            background: rgba(9, 13, 26, 0.58);
+            background: rgba(9, 13, 26, 0.56);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.12);
@@ -894,40 +912,38 @@
             pointer-events: none;
         }
 
-        /* Mobile Single-Screen Fit (Side-by-Side Player + Full-Height Transparent Right Chat, Zero Scroll) */
-        @media (max-width: 720px) {
-            .app-shell { padding: 10px 10px 42px; }
+        /* Mobile Single-Screen Fit: Player centered in back + Transparent Chat overlaid on right top-to-bottom */
+        @media (max-width: 760px) {
+            .app-shell { padding: 10px 10px 40px; }
             .two-boxes { grid-template-columns: 1fr; gap: 12px; }
             .action-box { min-height: 175px; padding: 18px 16px; }
             .room-top {
                 flex-wrap: wrap;
                 padding: 8px 10px;
-                gap: 8px;
+                gap: 7px;
             }
             .top-search-wrap {
                 width: 100%;
-                max-width: 220px;
+                max-width: 215px;
                 margin-left: auto;
             }
-            .room-main {
-                grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-                gap: 10px;
+            .room-stage {
+                align-items: center;
+                padding-bottom: 48px; /* Keeps player controls comfortably above chat input bar */
             }
-            .player-card {
-                padding: 14px 11px 12px;
-                border-radius: 20px;
+            .player-back-layer {
+                max-width: 100%;
+                padding: 16px 14px 14px;
+                border-radius: 24px;
             }
-            .disc-wrap { width: 96px; height: 96px; margin-bottom: 10px; }
-            .disc { width: 90px; height: 90px; }
-            .disc-center-hole { width: 24px; height: 24px; font-size: 10px; }
-            .track-title { font-size: 13.5px; }
-            .track-sub { font-size: 10.5px; }
-            .controls-row { gap: 7px; margin-top: 10px; }
-            .ctrl-btn { width: 32px; height: 32px; font-size: 11px; }
-            .ctrl-btn.play-main { width: 42px; height: 42px; font-size: 14px; }
-            .members-box { margin-top: 12px; padding-top: 9px; }
-            .listener-chip { font-size: 10px; padding: 3px 7px; }
-            .transparent-chat { padding-left: 6px; }
+            .disc-wrap { width: 126px; height: 126px; margin-bottom: 12px; }
+            .disc { width: 118px; height: 118px; }
+            .disc-center-hole { width: 30px; height: 30px; font-size: 11px; }
+            .track-title { font-size: 16px; }
+            .transparent-chat-overlay {
+                width: 68%;
+                padding: 2px 2px 2px 6px;
+            }
             .chat-line { font-size: 12px; }
             .msg-sender { font-size: 10.5px; }
         }
@@ -935,6 +951,7 @@
 </head>
 <body>
 
+    <div id="dynamicBackdrop"></div>
     <div class="ambient-bg">
         <div class="orb orb-1"></div>
         <div class="orb orb-2"></div>
@@ -971,7 +988,7 @@
                 <div class="auth-header">
                     <div class="auth-logo"><i class="fas fa-headphones-simple"></i></div>
                     <h1>Listen Together</h1>
-                    <p>Sync songs in real time with friends.<br>Temporary session — nothing is saved.</p>
+                    <p>Sync music in real time with friends.<br>Temporary session — nothing is saved.</p>
                 </div>
 
                 <form id="nameForm">
@@ -997,12 +1014,12 @@
 
                 <div class="ephemeral-note">
                     <i class="fas fa-shield-halved"></i>
-                    <span>No storage • Clears automatically on exit</span>
+                    <span>Live relay only • Zero history stored</span>
                 </div>
             </div>
         </section>
 
-        <!-- VIEW 2: LOBBY (CREATE ROOM & JOIN ROOM) -->
+        <!-- VIEW 2: LOBBY (2 BOXES) -->
         <section id="lobbyView" class="hidden">
             <div class="lobby-intro">
                 <h2>Choose a Room</h2>
@@ -1039,9 +1056,9 @@
             </div>
         </section>
 
-        <!-- VIEW 3: SINGLE-SCREEN ROOM (PLAYER + MEMBERS LEFT | TRANSPARENT CHAT TOP-TO-BOTTOM RIGHT) -->
+        <!-- VIEW 3: SINGLE-SCREEN LAYERED ROOM (PLAYER IN BACK + TRANSPARENT RIGHT CHAT ON TOP) -->
         <section id="roomView" class="hidden">
-            <!-- Top Strip with Compact Top-Right Search Bar -->
+            <!-- Top Strip + Compact Top-Right Search Bar -->
             <div class="room-top glass">
                 <div class="room-left">
                     <div id="copyCodeBtn" class="code-badge" title="Copy Room Code">
@@ -1071,62 +1088,60 @@
                 </div>
             </div>
 
-            <!-- Main Single-Screen Split -->
-            <div class="room-main">
-                <!-- Left: Aesthetic Sync Player + Live Member Names -->
-                <div class="player-pane">
-                    <div class="player-card glass">
-                        <div class="disc-wrap">
-                            <div id="discGlow" class="disc-glow"></div>
-                            <div id="vinylDisc" class="disc">
-                                <img id="discArt" class="disc-art" alt="">
-                                <div class="disc-center-hole">
-                                    <i class="fas fa-music"></i>
-                                </div>
+            <!-- Layered Single-Screen Stage -->
+            <div class="room-stage">
+                <!-- BACK: Aesthetic Sync Music Player + Member Count & Names -->
+                <div class="player-back-layer">
+                    <div class="disc-wrap">
+                        <div id="discGlow" class="disc-glow"></div>
+                        <div id="vinylDisc" class="disc">
+                            <img id="discArt" class="disc-art" alt="">
+                            <div class="disc-center-hole">
+                                <i class="fas fa-music"></i>
                             </div>
                         </div>
+                    </div>
 
-                        <div id="trackTitle" class="track-title">No track playing</div>
-                        <div id="trackSub" class="track-sub">Search a song from the top right</div>
+                    <div id="trackTitle" class="track-title">No track playing</div>
+                    <div id="trackSub" class="track-sub">Search a song from the top right</div>
 
-                        <button id="unlockBanner" class="hidden" type="button">
-                            <i class="fas fa-volume-high"></i>
-                            <span>Tap to enable audio</span>
-                        </button>
+                    <button id="unlockBanner" class="hidden" type="button">
+                        <i class="fas fa-volume-high"></i>
+                        <span>Tap to enable audio</span>
+                    </button>
 
-                        <div class="progress-area">
-                            <input id="seekBar" class="seek-slider" type="range" min="0" max="100" value="0" step="0.1">
-                            <div class="time-row">
-                                <span id="curTimeText">0:00</span>
-                                <span id="durTimeText">0:00</span>
-                            </div>
+                    <div class="progress-area">
+                        <input id="seekBar" class="seek-slider" type="range" min="0" max="100" value="0" step="0.1">
+                        <div class="time-row">
+                            <span id="curTimeText">0:00</span>
+                            <span id="durTimeText">0:00</span>
                         </div>
+                    </div>
 
-                        <div class="controls-row">
-                            <button id="prevBtn" class="ctrl-btn" title="Previous"><i class="fas fa-backward-step"></i></button>
-                            <button id="playPauseBtn" class="ctrl-btn play-main" title="Play / Pause"><i class="fas fa-play"></i></button>
-                            <button id="nextBtn" class="ctrl-btn" title="Next"><i class="fas fa-forward-step"></i></button>
-                            <button id="resyncBtn" class="ctrl-btn" title="Re-sync"><i class="fas fa-rotate"></i></button>
-                        </div>
+                    <div class="controls-row">
+                        <button id="prevBtn" class="ctrl-btn" title="Previous"><i class="fas fa-backward-step"></i></button>
+                        <button id="playPauseBtn" class="ctrl-btn play-main" title="Play / Pause"><i class="fas fa-play"></i></button>
+                        <button id="nextBtn" class="ctrl-btn" title="Next"><i class="fas fa-forward-step"></i></button>
+                        <button id="resyncBtn" class="ctrl-btn" title="Re-sync"><i class="fas fa-rotate"></i></button>
+                    </div>
 
-                        <!-- Room Member Count + Names -->
-                        <div class="members-box">
-                            <div class="members-label">
-                                <i class="fas fa-users"></i>
-                                <span>In Room (<span id="memberCountLabel">1</span>)</span>
-                            </div>
-                            <div id="listenersStrip" class="listeners-strip"></div>
+                    <!-- Room Member Count + Names -->
+                    <div class="members-box">
+                        <div class="members-label">
+                            <i class="fas fa-users"></i>
+                            <span>In Room (<span id="memberCountLabel">1</span>)</span>
                         </div>
+                        <div id="listenersStrip" class="listeners-strip"></div>
                     </div>
                 </div>
 
-                <!-- Right: 100% Transparent Top-to-Bottom Live Chat -->
-                <aside class="transparent-chat">
+                <!-- FRONT RIGHT: 100% Transparent Top-to-Bottom Live Chat Overlay -->
+                <aside class="transparent-chat-overlay">
                     <div id="chatStream" class="chat-stream">
                         <div class="chat-spacer"></div>
                     </div>
                     <form id="chatForm" class="chat-input-form">
-                        <input id="chatInput" class="chat-input" type="text" maxlength="200" placeholder="Type a message..." autocomplete="off">
+                        <input id="chatInput" class="chat-input" type="text" maxlength="200" placeholder="Say something..." autocomplete="off">
                         <button class="chat-send-btn" type="submit" title="Send">
                             <i class="fas fa-paper-plane"></i>
                         </button>
@@ -1138,14 +1153,22 @@
 
     <footer class="footer-credit">coded by Vishal</footer>
 
-    <!-- Real-Time P2P Sync & Hidden Fallback Engine -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Ephemeral Live-to-Live WSS Relay (Works on Jio / Airtel / Wi-Fi, Zero Storage) -->
+    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
+    <script>
+        if (typeof mqtt === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"><\/script>');
+        }
+    </script>
     <script src="https://www.youtube.com/iframe_api"></script>
 
     <script>
     (function () {
         const OPTIONAL_SEARCH_KEY = "";
-        const PEER_PREFIX = 'vshlt-live-';
+
+        // Temporary Live-to-Live WebSocket Relay (Zero retention / Zero database storage)
+        const RELAY_URL = 'wss://broker.emqx.io:8084/mqtt';
+        const TOPIC_PREFIX = 'vshlt/live2026/r/';
 
         const MIRRORS = [
             { kind: 'piped', url: 'https://pipedapi.kavin.rocks' },
@@ -1159,19 +1182,21 @@
 
         // 100% Temporary In-Memory State (Zero Storage)
         let currentUser = null;
-        let peer = null;
+        let relayClient = null;
         let isHost = false;
         let roomCode = '';
-        let hostConn = null;
-        let clientConns = [];
-        let roomMembers = [];
+        let roomTopic = '';
+        let membersMap = {}; // { [id]: { id, name, isHost, lastSeen } }
+        let seenMsgIds = new Set();
 
         let heartbeatTimer = null;
+        let aliveTimer = null;
+        let joinRetryTimer = null;
         let uiTimer = null;
         let isSeeking = false;
 
-        // Dual Audio Engine: Direct Ad-Free Audio FIRST -> Silent Fallback to Hidden IFrame
-        let activeEngine = 'none'; // 'direct' | 'fallback' | 'none'
+        // Dual Audio Engine: Ad-Free Direct Audio FIRST -> Silent Fallback
+        let activeEngine = 'none';
         let streamCore = null;
         let coreReady = false;
         let loadedStreamKey = null;
@@ -1188,6 +1213,7 @@
         };
 
         // --- DOM ---
+        const dynamicBackdrop = document.getElementById('dynamicBackdrop');
         const topBar = document.getElementById('topBar');
         const topAvatar = document.getElementById('topAvatar');
         const topUserName = document.getElementById('topUserName');
@@ -1305,14 +1331,13 @@
             }
         }
 
-        // --- AD-FREE DIRECT AUDIO STREAM RESOLVER (BYPASSES GITHUB PAGES ADS!) ---
+        // --- AD-FREE DIRECT AUDIO STREAM RESOLVER (AVOIDS ADS ON GITHUB PAGES) ---
         async function resolveDirectAudioUrl(streamKey) {
             const batch = MIRRORS.slice(0, 5);
             const tasks = batch.map(async (m) => {
                 if (m.kind === 'piped') {
-                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 3200);
+                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 3400);
                     if (!data || !Array.isArray(data.audioStreams) || !data.audioStreams.length) throw new Error('no streams');
-                    // Prefer mp4/m4a audio for maximum iOS/Android compatibility
                     const sorted = data.audioStreams
                         .filter((s) => s.url)
                         .sort((a, b) => {
@@ -1324,7 +1349,7 @@
                     if (!sorted.length) throw new Error('empty');
                     return sorted[0].url;
                 } else {
-                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 3200);
+                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 3400);
                     if (!data || !Array.isArray(data.adaptiveFormats)) throw new Error('no formats');
                     const audioFormats = data.adaptiveFormats
                         .filter((f) => f.url && /^audio\//i.test(f.type || ''))
@@ -1340,7 +1365,7 @@
             }
         }
 
-        // --- HIDDEN FALLBACK ENGINE ---
+        // --- HIDDEN FALLBACK STREAM CORE ---
         window.onYouTubeIframeAPIReady = function () {
             const vars = {
                 autoplay: 0, controls: 0, disablekb: 1, fs: 0,
@@ -1369,7 +1394,7 @@
                         }
                     },
                     onError: () => {
-                        if (activeEngine === 'fallback') showToast('Track unavailable, try another song');
+                        if (activeEngine === 'fallback') showToast('Track unavailable, try another result');
                     }
                 }
             });
@@ -1380,7 +1405,6 @@
         });
 
         directAudio.addEventListener('error', () => {
-            // Seamlessly switch to fallback if direct stream breaks mid-load
             if (activeEngine === 'direct' && loadedStreamKey) {
                 switchToFallbackEngine(loadedStreamKey, roomState);
             }
@@ -1462,17 +1486,15 @@
             }, 1400);
         }
 
-        async function loadTrackSmart(track, state) {
+        async function loadTrackSmart(track) {
             const myToken = ++loadToken;
             loadedStreamKey = track.streamKey;
 
-            // Stop previous audio cleanly
             directAudio.pause();
             if (streamCore && coreReady && typeof streamCore.pauseVideo === 'function') {
                 try { streamCore.pauseVideo(); } catch {}
             }
 
-            // Try ad-free direct audio stream first!
             const directUrl = await resolveDirectAudioUrl(track.streamKey);
             if (myToken !== loadToken) return;
 
@@ -1501,6 +1523,7 @@
                 trackSub.textContent = 'Search a song from the top right';
                 discArt.classList.remove('loaded');
                 discArt.removeAttribute('src');
+                dynamicBackdrop.classList.remove('active');
                 vinylDisc.classList.remove('playing');
                 discGlow.classList.remove('active');
                 playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
@@ -1523,14 +1546,19 @@
                 : '<i class="fas fa-play"></i>';
 
             if (track.cover) {
-                if (discArt.src !== track.cover) discArt.src = track.cover;
+                if (discArt.src !== track.cover) {
+                    discArt.src = track.cover;
+                    dynamicBackdrop.style.backgroundImage = `url("${track.cover}")`;
+                }
                 discArt.classList.add('loaded');
+                dynamicBackdrop.classList.add('active');
             } else {
                 discArt.classList.remove('loaded');
+                dynamicBackdrop.classList.remove('active');
             }
 
             if (loadedStreamKey !== track.streamKey) {
-                loadTrackSmart(track, state);
+                loadTrackSmart(track);
                 return;
             }
 
@@ -1725,8 +1753,17 @@
             if (!searchWrap.contains(e.target)) searchDropdown.classList.add('hidden');
         });
 
-        // --- TRANSPARENT FULL-HEIGHT CHAT (ALWAYS SHOWS SENDER NAME + MESSAGE, ZERO SAVING) ---
+        // --- LIVE-TO-LIVE TRANSPARENT CHAT (SENDER NAME + MESSAGE, ZERO STORAGE) ---
         function appendChatLine(msgObj) {
+            if (msgObj.id) {
+                if (seenMsgIds.has(msgObj.id)) return;
+                seenMsgIds.add(msgObj.id);
+                if (seenMsgIds.size > 80) {
+                    const first = seenMsgIds.values().next().value;
+                    seenMsgIds.delete(first);
+                }
+            }
+
             const line = document.createElement('div');
             if (msgObj.system) {
                 line.className = 'chat-line system';
@@ -1741,22 +1778,18 @@
             }
             chatStream.appendChild(line);
 
-            // Keep only recent live lines in memory
-            while (chatStream.children.length > 35) {
+            while (chatStream.children.length > 32) {
                 chatStream.removeChild(chatStream.children[1]); // Keep spacer at index 0
             }
             chatStream.scrollTop = chatStream.scrollHeight;
         }
 
-        function hostRelayChat(msgObj) {
-            if (!isHost) return;
-            appendChatLine(msgObj);
-            const payload = { type: 'CHAT_MSG', msg: msgObj };
-            clientConns.forEach((c) => {
-                if (c.conn && c.conn.open) {
-                    try { c.conn.send(payload); } catch {}
-                }
-            });
+        function publishRelay(obj) {
+            if (!relayClient || !relayClient.connected || !roomTopic) return;
+            try {
+                // retain: false ensures 100% live-to-live temporary delivery (zero saving on server!)
+                relayClient.publish(roomTopic, JSON.stringify(obj), { qos: 0, retain: false });
+            } catch {}
         }
 
         chatForm.addEventListener('submit', (e) => {
@@ -1765,22 +1798,21 @@
             if (!text || !currentUser) return;
             chatInput.value = '';
 
+            if (!relayClient || !relayClient.connected) {
+                return showToast('Reconnecting to live relay...');
+            }
+
             const msgObj = {
+                id: 'c-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
                 senderId: currentUser.id,
                 sender: currentUser.name,
                 text: text
             };
-
-            if (isHost) {
-                hostRelayChat(msgObj);
-            } else if (hostConn && hostConn.open) {
-                hostConn.send({ type: 'CHAT_SEND', msg: msgObj });
-            } else {
-                showToast('Not connected to room');
-            }
+            appendChatLine(msgObj);
+            publishRelay({ type: 'CHAT', msg: msgObj });
         });
 
-        // --- VIEW ROUTER & TEMPORARY NAME ENTRY ---
+        // --- VIEW ROUTER & TEMPORARY NAME ACCOUNT ---
         function setView(viewName) {
             authView.classList.toggle('hidden', viewName !== 'auth');
             lobbyView.classList.toggle('hidden', viewName !== 'lobby');
@@ -1823,10 +1855,11 @@
             setView('auth');
         });
 
-        // --- MEMBERS COUNT + NAMES & REAL-TIME SYNC ---
+        // --- ROOM MEMBERS & SYNC LOGIC ---
         function renderMembers() {
-            memberCountTop.textContent = roomMembers.length;
-            memberCountLabel.textContent = roomMembers.length;
+            const count = roomMembers.length;
+            memberCountTop.textContent = count;
+            memberCountLabel.textContent = count;
             listenersStrip.innerHTML = '';
             roomMembers.forEach((m) => {
                 const chip = document.createElement('span');
@@ -1836,25 +1869,37 @@
             });
         }
 
+        function rebuildMembersArray() {
+            const now = Date.now();
+            Object.keys(membersMap).forEach((uid) => {
+                if (uid !== currentUser.id && (now - membersMap[uid].lastSeen) > 16000) {
+                    const goneName = membersMap[uid].name;
+                    delete membersMap[uid];
+                    publishRelay({
+                        type: 'CHAT',
+                        msg: { id: 'sys-' + Date.now() + '-' + uid, system: true, text: goneName + ' disconnected' }
+                    });
+                }
+            });
+            roomMembers = Object.values(membersMap).sort((a, b) => (b.isHost ? 1 : 0) - (a.isHost ? 1 : 0));
+            renderMembers();
+        }
+
         function setSyncBadge(text, ready) {
             syncStatusText.textContent = text;
             syncDot.classList.toggle('warn', !ready);
         }
 
-        function broadcastState(forceSeek = false) {
+        function broadcastHostState(forceSeek = false) {
             if (!isHost) return;
             roomState.currentTime = getCurrentPlaybackTime();
             roomState.updatedAt = Date.now();
-            const payload = {
-                type: 'STATE',
+            publishRelay({
+                type: 'SYNC',
+                hostId: currentUser.id,
                 state: roomState,
                 members: roomMembers,
                 forceSeek: forceSeek
-            };
-            clientConns.forEach((c) => {
-                if (c.conn && c.conn.open) {
-                    try { c.conn.send(payload); } catch {}
-                }
             });
         }
 
@@ -1889,156 +1934,219 @@
                     roomState.isPlaying = true;
                 }
             } else if (cmd.action === 'REQUEST_SYNC') {
-                broadcastState(true);
+                broadcastHostState(true);
                 return;
             }
 
             roomState.updatedAt = Date.now();
             const force = cmd.action === 'SEEK' || cmd.action === 'NEXT' || cmd.action === 'PREV' || (cmd.action === 'ADD_SONG' && cmd.playNow);
             applyRoomStateToPlayer(roomState, force);
-            broadcastState(force);
+            broadcastHostState(force);
         }
 
         function sendCommand(cmd) {
             if (isHost) {
                 handleCommand(cmd);
-            } else if (hostConn && hostConn.open) {
-                hostConn.send({ type: 'CMD', cmd: cmd });
+            } else if (relayClient && relayClient.connected) {
+                publishRelay({ type: 'CMD', senderId: currentUser.id, cmd: cmd });
             } else {
-                showToast('Disconnected from host');
+                showToast('Reconnecting to live relay...');
             }
         }
 
-        // --- CREATE ROOM ---
-        createRoomBtn.addEventListener('click', () => {
-            if (typeof Peer === 'undefined') return showToast('Network library failed to load');
-            createRoomBtn.disabled = true;
+        function connectRelayClient(onConnected) {
+            if (typeof mqtt === 'undefined') {
+                showToast('Live relay library failed to load');
+                return null;
+            }
+            const clientId = 'vsh_' + Math.random().toString(16).slice(2, 10) + '_' + Date.now().toString(36);
+            const client = mqtt.connect(RELAY_URL, {
+                clientId: clientId,
+                clean: true,
+                connectTimeout: 8000,
+                reconnectPeriod: 2500,
+                keepalive: 30
+            });
 
+            let fired = false;
+            client.on('connect', () => {
+                if (!fired) {
+                    fired = true;
+                    onConnected(client);
+                } else if (roomTopic) {
+                    client.subscribe(roomTopic);
+                    setSyncBadge(isHost ? 'Hosting' : 'Synced', true);
+                }
+            });
+
+            client.on('offline', () => {
+                setSyncBadge('Reconnecting...', false);
+            });
+
+            return client;
+        }
+
+        // --- CREATE ROOM (LIVE WSS RELAY — WORKS ACROSS ALL NETWORKS!) ---
+        createRoomBtn.addEventListener('click', () => {
+            createRoomBtn.disabled = true;
             const code = generateRoomCode();
             roomCode = code;
+            roomTopic = TOPIC_PREFIX + code;
             isHost = true;
-            clientConns = [];
-            roomMembers = [{ name: currentUser.name, isHost: true }];
-            roomState = { queue: [], trackIndex: -1, isPlaying: false, currentTime: 0, updatedAt: Date.now() };
+            seenMsgIds.clear();
             loadedStreamKey = null;
 
-            peer = new Peer(PEER_PREFIX + code);
+            membersMap = {};
+            membersMap[currentUser.id] = { id: currentUser.id, name: currentUser.name, isHost: true, lastSeen: Date.now() };
+            roomMembers = [membersMap[currentUser.id]];
+            roomState = { queue: [], trackIndex: -1, isPlaying: false, currentTime: 0, updatedAt: Date.now() };
 
-            peer.on('open', () => {
-                createRoomBtn.disabled = false;
-                enterRoomUI(code);
-                setSyncBadge('Hosting', true);
-                applyRoomStateToPlayer(roomState, true);
-                appendChatLine({ system: true, text: 'Room ' + code + ' created' });
-                showToast('Room created: ' + code);
+            const timeout = setTimeout(() => {
+                if (!relayClient || !relayClient.connected) {
+                    createRoomBtn.disabled = false;
+                    showToast('Relay server busy, please try again');
+                    leaveRoom(true);
+                }
+            }, 9000);
 
-                clearInterval(heartbeatTimer);
-                heartbeatTimer = setInterval(() => {
-                    if (isHost && clientConns.length > 0 && roomState.isPlaying) {
-                        broadcastState(false);
+            relayClient = connectRelayClient((client) => {
+                clearTimeout(timeout);
+                client.subscribe(roomTopic, { qos: 0 }, (err) => {
+                    createRoomBtn.disabled = false;
+                    if (err) {
+                        showToast('Could not open room channel');
+                        return leaveRoom(true);
                     }
-                }, 3000);
-            });
+                    enterRoomUI(code);
+                    setSyncBadge('Hosting', true);
+                    applyRoomStateToPlayer(roomState, true);
+                    appendChatLine({ id: 'sys-init', system: true, text: 'Room ' + code + ' is live' });
+                    showToast('Room created: ' + code);
 
-            peer.on('connection', (conn) => {
-                conn.on('open', () => {
-                    conn.on('data', (data) => {
-                        if (data && data.type === 'HELLO' && data.user) {
-                            clientConns.push({ conn, user: data.user });
-                            roomMembers = [
-                                { name: currentUser.name, isHost: true },
-                                ...clientConns.map((c) => ({ name: c.user.name, isHost: false }))
-                            ];
-                            renderMembers();
-                            broadcastState(true);
-                            hostRelayChat({ system: true, text: data.user.name + ' joined the room' });
-                        } else if (data && data.type === 'CMD' && data.cmd) {
-                            handleCommand(data.cmd);
-                        } else if (data && data.type === 'CHAT_SEND' && data.msg && data.msg.text) {
-                            hostRelayChat({
-                                senderId: data.msg.senderId,
-                                sender: data.msg.sender,
-                                text: String(data.msg.text).slice(0, 200)
-                            });
+                    clearInterval(heartbeatTimer);
+                    heartbeatTimer = setInterval(() => {
+                        if (!isHost) return;
+                        membersMap[currentUser.id].lastSeen = Date.now();
+                        rebuildMembersArray();
+                        broadcastHostState(false);
+                    }, 3500);
+                });
+
+                client.on('message', (topic, payload) => {
+                    if (topic !== roomTopic) return;
+                    let data;
+                    try { data = JSON.parse(payload.toString()); } catch { return; }
+
+                    if (data.type === 'JOIN_REQ' && data.user && data.user.id) {
+                        const isNew = !membersMap[data.user.id];
+                        membersMap[data.user.id] = {
+                            id: data.user.id,
+                            name: data.user.name,
+                            isHost: false,
+                            lastSeen: Date.now()
+                        };
+                        rebuildMembersArray();
+                        broadcastHostState(true);
+                        if (isNew) {
+                            const sysMsg = { id: 'join-' + data.user.id + '-' + Date.now(), system: true, text: data.user.name + ' joined' };
+                            appendChatLine(sysMsg);
+                            publishRelay({ type: 'CHAT', msg: sysMsg });
                         }
-                    });
+                    } else if (data.type === 'ALIVE' && data.userId && membersMap[data.userId]) {
+                        membersMap[data.userId].lastSeen = Date.now();
+                    } else if (data.type === 'LEAVE' && data.userId && membersMap[data.userId]) {
+                        const leftName = membersMap[data.userId].name;
+                        delete membersMap[data.userId];
+                        rebuildMembersArray();
+                        broadcastHostState(false);
+                        const sysMsg = { id: 'left-' + data.userId + '-' + Date.now(), system: true, text: leftName + ' left' };
+                        appendChatLine(sysMsg);
+                        publishRelay({ type: 'CHAT', msg: sysMsg });
+                    } else if (data.type === 'CMD' && data.cmd) {
+                        handleCommand(data.cmd);
+                    } else if (data.type === 'CHAT' && data.msg) {
+                        appendChatLine(data.msg);
+                    }
                 });
-
-                conn.on('close', () => {
-                    const left = clientConns.find((c) => c.conn === conn);
-                    clientConns = clientConns.filter((c) => c.conn !== conn);
-                    roomMembers = [
-                        { name: currentUser.name, isHost: true },
-                        ...clientConns.map((c) => ({ name: c.user.name, isHost: false }))
-                    ];
-                    renderMembers();
-                    if (left) hostRelayChat({ system: true, text: left.user.name + ' left the room' });
-                    broadcastState(false);
-                });
-            });
-
-            peer.on('error', () => {
-                createRoomBtn.disabled = false;
-                showToast('Could not create room. Please try again.');
             });
         });
 
-        // --- JOIN ROOM ---
+        // --- JOIN ROOM (INSTANT RETRY HANDSHAKE — FIXES "ROOM NOT FOUND"!) ---
         joinRoomBtn.addEventListener('click', () => {
-            if (typeof Peer === 'undefined') return showToast('Network library failed to load');
-            const code = joinCodeInput.value.trim().toUpperCase();
+            const code = joinCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             if (code.length < 4) return showToast('Enter a valid 6-character code');
 
             joinRoomBtn.disabled = true;
             roomCode = code;
+            roomTopic = TOPIC_PREFIX + code;
             isHost = false;
+            seenMsgIds.clear();
             loadedStreamKey = null;
 
-            peer = new Peer();
+            let joinedConfirmed = false;
 
-            peer.on('open', () => {
-                hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
-
-                const timeout = setTimeout(() => {
-                    if (!hostConn || !hostConn.open) {
-                        joinRoomBtn.disabled = false;
-                        showToast('Room not found or host is offline');
-                        leaveRoom(true);
-                    }
-                }, 8000);
-
-                hostConn.on('open', () => {
-                    clearTimeout(timeout);
+            const failTimeout = setTimeout(() => {
+                if (!joinedConfirmed) {
                     joinRoomBtn.disabled = false;
-                    enterRoomUI(code);
-                    setSyncBadge('Synced', true);
-                    hostConn.send({ type: 'HELLO', user: currentUser });
-                    showToast('Joined room ' + code);
+                    showToast('Room not found or host is offline');
+                    leaveRoom(true);
+                }
+            }, 8500);
+
+            relayClient = connectRelayClient((client) => {
+                client.subscribe(roomTopic, { qos: 0 }, (err) => {
+                    if (err) {
+                        clearTimeout(failTimeout);
+                        joinRoomBtn.disabled = false;
+                        showToast('Could not connect to room');
+                        return leaveRoom(true);
+                    }
+
+                    const sendJoinPing = () => {
+                        publishRelay({ type: 'JOIN_REQ', user: currentUser });
+                    };
+                    sendJoinPing();
+                    clearInterval(joinRetryTimer);
+                    joinRetryTimer = setInterval(() => {
+                        if (joinedConfirmed) return clearInterval(joinRetryTimer);
+                        sendJoinPing();
+                    }, 1300);
                 });
 
-                hostConn.on('data', (data) => {
-                    if (data && data.type === 'STATE') {
+                client.on('message', (topic, payload) => {
+                    if (topic !== roomTopic) return;
+                    let data;
+                    try { data = JSON.parse(payload.toString()); } catch { return; }
+
+                    if (data.type === 'SYNC' && data.state) {
+                        if (!joinedConfirmed) {
+                            joinedConfirmed = true;
+                            clearTimeout(failTimeout);
+                            clearInterval(joinRetryTimer);
+                            joinRoomBtn.disabled = false;
+                            enterRoomUI(code);
+                            setSyncBadge('Synced', true);
+                            showToast('Joined room ' + code);
+
+                            clearInterval(aliveTimer);
+                            aliveTimer = setInterval(() => {
+                                publishRelay({ type: 'ALIVE', userId: currentUser.id });
+                            }, 5000);
+                        }
+
                         roomState = data.state;
                         if (Array.isArray(data.members)) {
                             roomMembers = data.members;
                             renderMembers();
                         }
                         applyRoomStateToPlayer(roomState, !!data.forceSeek);
-                    } else if (data && data.type === 'CHAT_MSG' && data.msg) {
+                    } else if (data.type === 'CHAT' && data.msg && joinedConfirmed) {
                         appendChatLine(data.msg);
+                    } else if (data.type === 'ROOM_CLOSED' && joinedConfirmed) {
+                        showToast('Host closed the room');
+                        leaveRoom(true);
                     }
                 });
-
-                hostConn.on('close', () => {
-                    showToast('Host closed the room');
-                    leaveRoom(true);
-                });
-            });
-
-            peer.on('error', () => {
-                joinRoomBtn.disabled = false;
-                showToast('Room not found or host is offline');
-                leaveRoom(true);
             });
         });
 
@@ -2068,22 +2176,45 @@
 
         function leaveRoom(silent = false) {
             clearInterval(heartbeatTimer);
+            clearInterval(aliveTimer);
+            clearInterval(joinRetryTimer);
             clearInterval(uiTimer);
             loadToken++;
             stopAllEngines();
             unlockBanner.classList.add('hidden');
             searchDropdown.classList.add('hidden');
+            dynamicBackdrop.classList.remove('active');
             chatStream.innerHTML = '<div class="chat-spacer"></div>';
             loadedStreamKey = null;
 
-            if (hostConn) { try { hostConn.close(); } catch {} hostConn = null; }
-            clientConns.forEach((c) => { try { c.conn.close(); } catch {} });
-            clientConns = [];
-            if (peer) { try { peer.destroy(); } catch {} peer = null; }
+            if (relayClient) {
+                if (relayClient.connected && roomTopic && currentUser) {
+                    publishRelay(isHost
+                        ? { type: 'ROOM_CLOSED' }
+                        : { type: 'LEAVE', userId: currentUser.id }
+                    );
+                }
+                try { relayClient.end(true); } catch {}
+                relayClient = null;
+            }
+
+            roomTopic = '';
+            roomCode = '';
+            membersMap = {};
+            roomMembers = [];
 
             if (currentUser) setView('lobby');
             if (!silent) showToast('Left the room');
         }
+
+        window.addEventListener('beforeunload', () => {
+            if (relayClient && relayClient.connected && roomTopic && currentUser) {
+                publishRelay(isHost
+                    ? { type: 'ROOM_CLOSED' }
+                    : { type: 'LEAVE', userId: currentUser.id }
+                );
+            }
+        });
 
         // --- PLAYER CONTROLS ---
         leaveRoomBtn.addEventListener('click', () => leaveRoom(false));
