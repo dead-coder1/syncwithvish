@@ -11,11 +11,11 @@
     <style>
         :root {
             --bg-dark: #05070e;
-            --glass-bg: rgba(255, 255, 255, 0.055);
+            --glass-bg: rgba(255, 255, 255, 0.06);
             --glass-border: rgba(255, 255, 255, 0.14);
             --glass-highlight: rgba(255, 255, 255, 0.28);
             --text-main: #f8faff;
-            --text-muted: #98a4bd;
+            --text-muted: #a3aec7;
             --accent-1: #7c5cff;
             --accent-2: #38bdf8;
             --success: #34d399;
@@ -38,19 +38,7 @@
             touch-action: manipulation;
         }
 
-        #dynamicBackdrop {
-            position: fixed;
-            inset: -50px;
-            z-index: 0;
-            background-size: cover;
-            background-position: center;
-            filter: blur(64px) saturate(1.55) brightness(0.38);
-            opacity: 0;
-            transition: opacity 0.9s ease, background-image 0.9s ease;
-            pointer-events: none;
-        }
-        #dynamicBackdrop.active { opacity: 1; }
-
+        /* Ambient Aurora (Shown when no track is playing or in Auth/Lobby) */
         .ambient-bg {
             position: fixed;
             inset: 0;
@@ -88,41 +76,74 @@
             100% { transform: translate(40px, -32px) scale(1.14); }
         }
 
-        .ambient-vignette {
+        /* FULL-SCREEN CRISP SONG THUMBNAIL LAYER (BACK OF PLAYER) */
+        .fullscreen-thumb-layer {
             position: fixed;
             inset: 0;
             z-index: 1;
+            overflow: hidden;
             pointer-events: none;
-            background: radial-gradient(circle at 50% 45%, transparent 34%, rgba(2, 4, 12, 0.76) 100%);
+            opacity: 0;
+            transition: opacity 0.65s ease;
+        }
+        .fullscreen-thumb-layer.active {
+            opacity: 1;
+        }
+        .fullscreen-thumb-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+            transform: scale(1.02);
+            transition: transform 0.6s ease;
+        }
+        .fullscreen-thumb-img.crop-bars {
+            transform: scale(1.36);
         }
 
+        /* Soft Cinematic Edge Gradient so Full Thumbnail Shines Clearly While Text Stays Readable */
+        .stage-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: linear-gradient(
+                to bottom,
+                rgba(4, 6, 14, 0.68) 0%,
+                rgba(4, 6, 14, 0.08) 22%,
+                rgba(4, 6, 14, 0.12) 56%,
+                rgba(4, 6, 14, 0.88) 100%
+            );
+        }
+
+        /* Single-Screen App Shell (Zero Page Scroll) */
         .app-shell {
             position: relative;
-            z-index: 2;
+            z-index: 5;
             height: 100dvh;
             width: 100%;
-            max-width: 1160px;
+            max-width: 1200px;
             margin: 0 auto;
-            padding: 12px 16px 52px;
+            padding: 12px 16px 48px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
         .glass {
-            background: linear-gradient(155deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.03) 100%);
-            backdrop-filter: blur(28px) saturate(1.35);
-            -webkit-backdrop-filter: blur(28px) saturate(1.35);
+            background: linear-gradient(155deg, rgba(16, 20, 36, 0.56) 0%, rgba(10, 13, 26, 0.42) 100%);
+            backdrop-filter: blur(26px) saturate(1.35);
+            -webkit-backdrop-filter: blur(26px) saturate(1.35);
             border: 1px solid var(--glass-border);
             box-shadow:
-                0 22px 54px rgba(0, 0, 0, 0.48),
-                inset 0 1px 0 var(--glass-highlight),
-                inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+                0 20px 50px rgba(0, 0, 0, 0.48),
+                inset 0 1px 0 var(--glass-highlight);
         }
 
         .hidden { display: none !important; }
 
-        /* LOBBY TOP BAR */
+        /* ================= LOBBY TOP BAR ================= */
         .top-bar {
             flex-shrink: 0;
             display: flex;
@@ -178,7 +199,7 @@
         }
         .icon-btn:hover { background: rgba(255,255,255,0.15); }
 
-        /* VIEW 1: TEMPORARY NAME ENTRY */
+        /* ================= VIEW 1: TEMPORARY NAME ENTRY ================= */
         #authView {
             flex: 1;
             min-height: 0;
@@ -221,7 +242,7 @@
             padding: 12px 14px 12px 40px;
             border-radius: 14px;
             border: 1px solid rgba(255, 255, 255, 0.14);
-            background: rgba(0, 0, 0, 0.30);
+            background: rgba(0, 0, 0, 0.34);
             color: var(--text-main);
             font-size: 14px;
             outline: none;
@@ -230,7 +251,7 @@
         .text-input.no-icon { padding-left: 14px; }
         .text-input:focus {
             border-color: rgba(124, 92, 255, 0.85);
-            background: rgba(0, 0, 0, 0.46);
+            background: rgba(0, 0, 0, 0.50);
             box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
         }
         .text-input::placeholder { color: #67728b; }
@@ -288,7 +309,7 @@
             gap: 6px;
         }
 
-        /* VIEW 2: LOBBY */
+        /* ================= VIEW 2: LOBBY (2 BOXES) ================= */
         #lobbyView {
             flex: 1;
             min-height: 0;
@@ -347,7 +368,7 @@
             font-size: 15.5px;
         }
 
-        /* VIEW 3: LAYERED SINGLE-SCREEN ROOM */
+        /* ================= VIEW 3: FULL-SCREEN THUMBNAIL ROOM ================= */
         #roomView {
             flex: 1;
             min-height: 0;
@@ -358,16 +379,17 @@
             position: relative;
         }
 
+        /* Top Bar + Compact Top-Right Search Bar */
         .room-top {
             flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 8px 13px;
+            padding: 8px 12px;
             border-radius: 20px;
             position: relative;
-            z-index: 45;
+            z-index: 50;
         }
         .room-left {
             display: flex;
@@ -382,8 +404,8 @@
             gap: 6px;
             padding: 6px 11px;
             border-radius: 12px;
-            background: rgba(124, 92, 255, 0.22);
-            border: 1px solid rgba(124, 92, 255, 0.48);
+            background: rgba(124, 92, 255, 0.26);
+            border: 1px solid rgba(167, 139, 250, 0.50);
             font-weight: 700;
             font-size: 12.5px;
             letter-spacing: 1.6px;
@@ -396,10 +418,10 @@
             gap: 5px;
             padding: 6px 10px;
             border-radius: 12px;
-            background: rgba(255, 255, 255, 0.055);
-            border: 1px solid rgba(255, 255, 255, 0.11);
+            background: rgba(10, 14, 28, 0.42);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             font-size: 11.5px;
-            color: var(--text-muted);
+            color: #e4ebff;
             white-space: nowrap;
         }
         .role-pill {
@@ -408,11 +430,11 @@
             gap: 5px;
             padding: 6px 10px;
             border-radius: 12px;
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.32);
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.36);
             font-size: 11px;
             font-weight: 600;
-            color: #bae6fd;
+            color: #e0f2fe;
             white-space: nowrap;
         }
         .dot {
@@ -425,32 +447,32 @@
         .btn-leave {
             padding: 6px 11px;
             border-radius: 12px;
-            border: 1px solid rgba(251, 113, 133, 0.36);
-            background: rgba(251, 113, 133, 0.14);
-            color: #fecdd3;
+            border: 1px solid rgba(251, 113, 133, 0.40);
+            background: rgba(251, 113, 133, 0.20);
+            color: #ffe4e6;
             font-size: 11.5px;
             font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
         }
 
-        /* Compact Top-Right Search Bar (Admin Only) */
+        /* Compact Top-Right Search Bar + Live Suggestions Dropdown */
         .top-search-wrap {
             position: relative;
-            width: 235px;
+            width: 245px;
             flex-shrink: 0;
         }
         .top-search-form {
             display: flex;
             align-items: center;
-            background: rgba(0, 0, 0, 0.34);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(0, 0, 0, 0.40);
+            border: 1px solid rgba(255, 255, 255, 0.20);
             border-radius: 999px;
             padding: 3px 4px 3px 13px;
         }
         .top-search-form:focus-within {
-            border-color: rgba(124, 92, 255, 0.88);
-            background: rgba(0, 0, 0, 0.56);
+            border-color: rgba(124, 92, 255, 0.90);
+            background: rgba(0, 0, 0, 0.62);
         }
         .top-search-input {
             flex: 1;
@@ -461,7 +483,7 @@
             font-size: 12px;
             outline: none;
         }
-        .top-search-input::placeholder { color: #7e8aa6; }
+        .top-search-input::placeholder { color: #8c98b5; }
         .top-search-btn {
             width: 27px; height: 27px;
             border-radius: 50%;
@@ -477,24 +499,51 @@
 
         .search-dropdown {
             position: absolute;
-            top: calc(100% + 9px);
+            top: calc(100% + 8px);
             right: 0;
-            width: 325px;
-            max-width: calc(100vw - 28px);
-            max-height: 55dvh;
+            width: 335px;
+            max-width: calc(100vw - 24px);
+            max-height: 58dvh;
             overflow-y: auto;
             border-radius: 20px;
             padding: 8px;
-            background: rgba(9, 13, 26, 0.94);
+            background: rgba(8, 12, 24, 0.94);
             backdrop-filter: blur(28px);
             -webkit-backdrop-filter: blur(28px);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.74);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            gap: 4px;
             z-index: 80;
         }
+        .dropdown-section-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #7c8aa6;
+            padding: 4px 8px 2px;
+        }
+        .suggest-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 11px;
+            font-size: 12.5px;
+            color: #edf2ff;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .suggest-item:hover { background: rgba(124, 92, 255, 0.24); }
+        .suggest-item i { font-size: 11px; color: #7dd3fc; opacity: 0.85; }
+        .suggest-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
         .search-state { padding: 16px 10px; text-align: center; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
         .result-item {
             display: flex;
@@ -503,14 +552,14 @@
             gap: 9px;
             padding: 7px 9px;
             border-radius: 13px;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.07);
             cursor: pointer;
         }
-        .result-item:hover { background: rgba(124, 92, 255, 0.22); border-color: rgba(124, 92, 255, 0.44); }
+        .result-item:hover { background: rgba(124, 92, 255, 0.24); border-color: rgba(124, 92, 255, 0.45); }
         .result-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
         .result-thumb {
-            width: 38px; height: 38px;
+            width: 40px; height: 40px;
             border-radius: 9px;
             overflow: hidden;
             background: rgba(255,255,255,0.08);
@@ -533,239 +582,220 @@
             place-items: center;
         }
 
-        /* LAYERED STAGE */
+        /* ================= OPEN FULL-SCREEN STAGE ================= */
         .room-stage {
             flex: 1;
             min-height: 0;
             position: relative;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-
-        .player-back-layer {
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            max-width: 465px;
-            display: flex;
             flex-direction: column;
-            align-items: center;
-            text-align: center;
-            padding: 22px 22px 18px;
-            border-radius: 32px;
-            background: linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(16, 20, 38, 0.28) 100%);
-            backdrop-filter: blur(28px) saturate(1.4);
-            -webkit-backdrop-filter: blur(28px) saturate(1.4);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            box-shadow:
-                0 28px 70px rgba(0, 0, 0, 0.48),
-                inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            justify-content: flex-end;
+            overflow: hidden;
         }
 
-        .disc-wrap {
-            position: relative;
-            width: 168px; height: 168px;
-            margin-bottom: 16px;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-        .disc-glow {
+        /* Empty Prompt Center (Only visible when no song is playing yet) */
+        .empty-stage-hint {
             position: absolute;
-            inset: -20px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(124,92,255,0.62), rgba(56,189,248,0.24), transparent 72%);
-            opacity: 0.44;
-            transition: opacity 0.45s ease, transform 0.45s ease;
-        }
-        .disc-glow.active { opacity: 0.90; transform: scale(1.09); }
-        .disc-ring {
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
             pointer-events: none;
+            z-index: 3;
+            opacity: 0.72;
+            padding: 0 20px;
         }
-        .disc {
+        .empty-stage-hint i {
+            font-size: 42px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .empty-stage-hint p {
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        /* SLEEK BOTTOM-LEFT TRANSLUCENT PLAYER HUD (Leaves Full-Screen Thumbnail Completely Visible!) */
+        .player-hud {
             position: relative;
-            width: 156px; height: 156px;
-            border-radius: 50%;
+            z-index: 8;
+            width: 100%;
+            max-width: 470px;
+            border-radius: 26px;
+            padding: 16px 18px 14px;
+            background: linear-gradient(160deg, rgba(10, 14, 28, 0.56) 0%, rgba(8, 11, 22, 0.42) 100%);
+            backdrop-filter: blur(22px) saturate(1.3);
+            -webkit-backdrop-filter: blur(22px) saturate(1.3);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        }
+
+        .hud-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .hud-meta {
+            min-width: 0;
+            flex: 1;
+        }
+        .track-title {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.25px;
+            white-space: nowrap;
             overflow: hidden;
-            background:
-                radial-gradient(circle at center, #090d1b 0 17px, rgba(255,255,255,0.16) 18px 20px, transparent 21px),
-                conic-gradient(from 0deg, #171c34, #2c2156, #112645, #2a1a46, #171c34);
-            border: 2px solid rgba(255, 255, 255, 0.26);
-            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.60);
-            display: grid;
-            place-items: center;
-            animation: spinDisc 14s linear infinite;
-            animation-play-state: paused;
+            text-overflow: ellipsis;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
         }
-        .disc.playing { animation-play-state: running; }
-        .disc-art {
-            position: absolute;
-            inset: 0;
-            width: 100%; height: 100%;
-            object-fit: cover;
-            transform: scale(1.38);
-            opacity: 0;
-            transition: opacity 0.35s ease;
+        .track-sub {
+            margin-top: 2px;
+            font-size: 12px;
+            color: rgba(226, 234, 252, 0.78);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .disc-art.loaded { opacity: 0.95; }
-        .disc-center-hole {
-            position: relative;
-            z-index: 2;
-            width: 38px; height: 38px;
-            border-radius: 50%;
-            background: rgba(5, 7, 14, 0.92);
-            border: 2px solid rgba(255, 255, 255, 0.36);
-            display: grid;
-            place-items: center;
-            color: #c4b5fd;
-            font-size: 13px;
+
+        /* Mood Auto-Shuffle Pill */
+        .mood-pill {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(124, 92, 255, 0.24);
+            border: 1px solid rgba(167, 139, 250, 0.46);
+            color: #f3e8ff;
+            font-size: 10.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
         }
-        @keyframes spinDisc {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
+        .mood-pill.readonly { cursor: default; opacity: 0.9; }
+        .mood-pill:hover:not(.readonly) { background: rgba(124, 92, 255, 0.38); }
 
         .eq-bars {
             display: inline-flex;
             align-items: flex-end;
-            gap: 3px;
-            height: 13px;
-            margin-bottom: 6px;
-            opacity: 0.35;
-            transition: opacity 0.3s ease;
+            gap: 2.5px;
+            height: 11px;
+            margin-right: 2px;
         }
-        .eq-bars.playing { opacity: 1; }
         .eq-bar {
-            width: 3px;
-            height: 4px;
+            width: 2.5px;
+            height: 3px;
             border-radius: 99px;
             background: linear-gradient(to top, var(--accent-1), var(--accent-2));
         }
         .eq-bars.playing .eq-bar:nth-child(1) { animation: eqBounce 0.65s ease-in-out infinite alternate; }
         .eq-bars.playing .eq-bar:nth-child(2) { animation: eqBounce 0.50s ease-in-out 0.15s infinite alternate; }
-        .eq-bars.playing .eq-bar:nth-child(3) { animation: eqBounce 0.72s ease-in-out 0.25s infinite alternate; }
-        .eq-bars.playing .eq-bar:nth-child(4) { animation: eqBounce 0.56s ease-in-out 0.1s infinite alternate; }
+        .eq-bars.playing .eq-bar:nth-child(3) { animation: eqBounce 0.70s ease-in-out 0.25s infinite alternate; }
         @keyframes eqBounce {
             0% { height: 3px; }
-            100% { height: 13px; }
-        }
-
-        .track-title {
-            font-size: 18px;
-            font-weight: 700;
-            letter-spacing: -0.25px;
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .track-sub {
-            margin-top: 4px;
-            font-size: 12px;
-            color: var(--text-muted);
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            100% { height: 11px; }
         }
 
         #unlockBanner {
-            margin-top: 10px;
+            margin: 8px 0 2px;
+            width: 100%;
             padding: 7px 14px;
             border-radius: 999px;
-            background: rgba(52, 211, 153, 0.20);
-            border: 1px solid rgba(52, 211, 153, 0.52);
+            background: rgba(52, 211, 153, 0.22);
+            border: 1px solid rgba(52, 211, 153, 0.55);
             color: #a7f3d0;
             font-size: 11.5px;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 6px;
         }
 
-        .progress-area { width: 100%; margin-top: 14px; }
+        .progress-area { width: 100%; margin-top: 8px; }
         .seek-slider {
             -webkit-appearance: none;
             appearance: none;
             width: 100%;
             height: 5px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.20);
             outline: none;
             cursor: pointer;
         }
         .seek-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 14px; height: 14px;
+            width: 13px; height: 13px;
             border-radius: 50%;
             background: #ffffff;
             box-shadow: 0 0 12px rgba(124, 92, 255, 0.90);
             cursor: pointer;
         }
-        .seek-slider:disabled { cursor: default; opacity: 0.78; }
-        .seek-slider:disabled::-webkit-slider-thumb { width: 10px; height: 10px; box-shadow: none; cursor: default; }
+        .seek-slider:disabled { cursor: default; opacity: 0.82; }
+        .seek-slider:disabled::-webkit-slider-thumb { width: 9px; height: 9px; box-shadow: none; cursor: default; }
         .time-row {
             display: flex;
             justify-content: space-between;
-            margin-top: 5px;
+            margin-top: 4px;
             font-size: 10.5px;
-            color: var(--text-muted);
+            color: rgba(226, 234, 252, 0.78);
             font-variant-numeric: tabular-nums;
         }
 
-        .controls-row {
+        .hud-controls-row {
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 14px;
-            margin-top: 14px;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .controls-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
         .ctrl-btn {
-            width: 42px; height: 42px;
+            width: 38px; height: 38px;
             border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.09);
             color: #ffffff;
-            font-size: 13px;
+            font-size: 12.5px;
             cursor: pointer;
             display: grid;
             place-items: center;
+            transition: transform 0.15s ease, background 0.18s ease;
         }
-        .ctrl-btn:hover { background: rgba(255, 255, 255, 0.17); }
+        .ctrl-btn:hover { background: rgba(255, 255, 255, 0.18); }
         .ctrl-btn:active { transform: scale(0.92); }
         .ctrl-btn.play-main {
-            width: 56px; height: 56px;
+            width: 48px; height: 48px;
             border: none;
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-            font-size: 19px;
-            box-shadow: 0 12px 30px rgba(124, 92, 255, 0.52);
+            font-size: 17px;
+            box-shadow: 0 10px 26px rgba(124, 92, 255, 0.52);
         }
 
         .listener-control-bar {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
-            margin-top: 14px;
-            padding: 7px 14px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            gap: 8px;
             font-size: 11.5px;
-            color: var(--text-muted);
+            color: rgba(235, 242, 255, 0.82);
         }
         .resync-pill-btn {
-            padding: 5px 11px;
+            padding: 6px 12px;
             border-radius: 999px;
-            border: 1px solid rgba(56, 189, 248, 0.42);
-            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: rgba(56, 189, 248, 0.18);
             color: #e0f2fe;
             font-size: 11px;
             font-weight: 600;
@@ -775,55 +805,59 @@
             gap: 5px;
         }
 
-        .members-box {
-            width: 100%;
-            margin-top: 15px;
-            padding-top: 12px;
-            border-top: 1px solid rgba(255, 255, 255, 0.09);
-        }
-        .members-label {
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--text-muted);
-            margin-bottom: 7px;
+        /* Live Members Count + Everyone's Name */
+        .members-row {
+            margin-top: 11px;
+            padding-top: 9px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 6px;
+            gap: 8px;
+        }
+        .members-tag {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: rgba(226, 234, 252, 0.78);
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
         }
         .listeners-strip {
             display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
+            align-items: center;
             gap: 6px;
-            max-height: 54px;
-            overflow-y: auto;
+            overflow-x: auto;
             scrollbar-width: none;
+            flex: 1;
+            min-width: 0;
         }
         .listeners-strip::-webkit-scrollbar { display: none; }
         .listener-chip {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            padding: 4px 9px;
+            gap: 4px;
+            padding: 3px 8px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid rgba(255, 255, 255, 0.10);
-            font-size: 11px;
-            color: #e4ebff;
+            background: rgba(255, 255, 255, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-size: 10.5px;
+            color: #f0f4ff;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         .listener-chip.host {
-            background: rgba(124, 92, 255, 0.22);
-            border-color: rgba(124, 92, 255, 0.48);
+            background: rgba(124, 92, 255, 0.28);
+            border-color: rgba(167, 139, 250, 0.52);
         }
 
-        /* FRONT RIGHT: 100% TRANSPARENT TOP-TO-BOTTOM CHAT */
+        /* FRONT RIGHT: 100% TRANSPARENT TOP-TO-BOTTOM LIVE CHAT OVERLAY */
         .transparent-chat-overlay {
             position: absolute;
             top: 0;
             right: 0;
             bottom: 0;
-            width: 315px;
+            width: 320px;
             z-index: 12;
             background: transparent;
             border: none;
@@ -858,7 +892,9 @@
             line-height: 1.4;
             word-wrap: break-word;
             text-align: right;
-            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.96), 0 1px 4px rgba(0, 0, 0, 0.92);
+            text-shadow:
+                0 2px 12px rgba(0, 0, 0, 0.98),
+                0 1px 4px rgba(0, 0, 0, 0.95);
             animation: msgRise 0.22s ease;
         }
         @keyframes msgRise {
@@ -867,7 +903,7 @@
         }
         .chat-line.system {
             font-size: 11px;
-            color: rgba(190, 204, 232, 0.78);
+            color: rgba(215, 226, 250, 0.85);
             font-style: italic;
         }
         .msg-sender {
@@ -878,8 +914,8 @@
             color: #7dd3fc;
             margin-bottom: 1px;
         }
-        .chat-line.mine .msg-sender { color: #c4b5fd; }
-        .msg-body { color: rgba(255, 255, 255, 0.96); font-weight: 400; }
+        .chat-line.mine .msg-sender { color: #d8b4fe; }
+        .msg-body { color: #ffffff; font-weight: 400; }
 
         .chat-input-form {
             flex-shrink: 0;
@@ -887,16 +923,16 @@
             display: flex;
             align-items: center;
             gap: 6px;
-            background: rgba(10, 14, 28, 0.34);
+            background: rgba(8, 12, 24, 0.42);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 999px;
             padding: 4px 4px 4px 13px;
         }
         .chat-input-form:focus-within {
-            border-color: rgba(124, 92, 255, 0.80);
-            background: rgba(10, 14, 28, 0.62);
+            border-color: rgba(124, 92, 255, 0.85);
+            background: rgba(8, 12, 24, 0.68);
         }
         .chat-input {
             flex: 1;
@@ -907,7 +943,7 @@
             font-size: 12.5px;
             outline: none;
         }
-        .chat-input::placeholder { color: rgba(186, 198, 224, 0.72); }
+        .chat-input::placeholder { color: rgba(200, 212, 236, 0.76); }
         .chat-send-btn {
             width: 28px; height: 28px;
             border-radius: 50%;
@@ -921,13 +957,11 @@
             flex-shrink: 0;
         }
 
-        /* Proper 240x200px Invisible Audio Layer (Prevents Mobile & WebView Playback Blocking!) */
+        /* Mobile/WebView-Safe Hidden Audio Engine */
         #hiddenAudioEngine {
             position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 240px;
-            height: 200px;
+            bottom: 0; left: 0;
+            width: 240px; height: 200px;
             opacity: 0.001;
             pointer-events: none;
             overflow: hidden;
@@ -942,10 +976,10 @@
             z-index: 95;
             padding: 8px 16px;
             border-radius: 999px;
-            background: rgba(13, 18, 34, 0.92);
+            background: rgba(10, 14, 28, 0.92);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.20);
             color: #ffffff;
             font-size: 12px;
             font-weight: 500;
@@ -970,8 +1004,9 @@
             gap: 7px;
             font-size: 11.5px;
             font-weight: 500;
-            color: rgba(235, 240, 255, 0.78);
+            color: rgba(235, 240, 255, 0.82);
             white-space: nowrap;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
         }
         .ig-badge {
             display: inline-flex;
@@ -979,11 +1014,11 @@
             gap: 6px;
             padding: 4px 11px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(12, 16, 30, 0.56);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
             color: #ffffff;
             text-decoration: none;
             font-size: 11.5px;
@@ -998,19 +1033,33 @@
             -webkit-text-fill-color: transparent;
         }
 
+        /* Mobile Single-Screen Fit: Full-Screen Thumbnail + Right Chat above Bottom Player HUD */
         @media (max-width: 760px) {
-            .app-shell { padding: 10px 10px 46px; }
+            .app-shell { padding: 10px 10px 44px; }
             .two-boxes { grid-template-columns: 1fr; gap: 12px; }
             .action-box { min-height: 175px; padding: 18px 16px; }
             .room-top { flex-wrap: wrap; padding: 8px 10px; gap: 7px; }
-            .top-search-wrap { width: 100%; max-width: 215px; margin-left: auto; }
-            .room-stage { align-items: center; padding-bottom: 46px; }
-            .player-back-layer { max-width: 100%; padding: 16px 14px 14px; border-radius: 26px; }
-            .disc-wrap { width: 124px; height: 124px; margin-bottom: 10px; }
-            .disc { width: 116px; height: 116px; }
-            .disc-center-hole { width: 28px; height: 28px; font-size: 11px; }
-            .track-title { font-size: 15.5px; }
-            .transparent-chat-overlay { width: 68%; padding: 2px 2px 2px 6px; }
+            .top-search-wrap { width: 100%; max-width: 220px; margin-left: auto; }
+            .room-stage {
+                gap: 8px;
+                justify-content: flex-end;
+            }
+            .transparent-chat-overlay {
+                position: relative;
+                top: auto; right: auto; bottom: auto;
+                width: 78%;
+                margin-left: auto;
+                flex: 1;
+                min-height: 0;
+                padding: 0;
+            }
+            .player-hud {
+                flex-shrink: 0;
+                max-width: 100%;
+                padding: 13px 14px 11px;
+                border-radius: 22px;
+            }
+            .track-title { font-size: 15px; }
             .chat-line { font-size: 12px; }
             .msg-sender { font-size: 10.5px; }
         }
@@ -1018,13 +1067,17 @@
 </head>
 <body>
 
-    <div id="dynamicBackdrop"></div>
     <div class="ambient-bg">
         <div class="orb orb-1"></div>
         <div class="orb orb-2"></div>
         <div class="orb orb-3"></div>
     </div>
-    <div class="ambient-vignette"></div>
+
+    <!-- Full-Screen Crisp Song Thumbnail Layer -->
+    <div id="fullThumbLayer" class="fullscreen-thumb-layer">
+        <img id="fullThumbImg" class="fullscreen-thumb-img" alt="">
+    </div>
+    <div class="stage-scrim"></div>
 
     <div id="toast"></div>
     <div id="hiddenAudioEngine"><div id="streamCore"></div></div>
@@ -1122,7 +1175,7 @@
             </div>
         </section>
 
-        <!-- VIEW 3: LAYERED SINGLE-SCREEN ROOM -->
+        <!-- VIEW 3: FULL-SCREEN THUMBNAIL ROOM + TRANSPARENT RIGHT CHAT -->
         <section id="roomView" class="hidden">
             <div class="room-top glass">
                 <div class="room-left">
@@ -1141,10 +1194,10 @@
                     <button id="leaveRoomBtn" class="btn-leave" type="button">Leave</button>
                 </div>
 
-                <!-- Compact Top-Right Search Bar (Admin Only) -->
+                <!-- Compact Top-Right Search Bar with Live Suggestions (Admin Only) -->
                 <div id="searchWrap" class="top-search-wrap hidden">
                     <form id="searchForm" class="top-search-form">
-                        <input id="searchInput" class="top-search-input" type="text" placeholder="Search song or paste link..." autocomplete="off">
+                        <input id="searchInput" class="top-search-input" type="text" placeholder="Search song..." autocomplete="off">
                         <button id="searchBtn" class="top-search-btn" type="submit" title="Search">
                             <i class="fas fa-magnifying-glass"></i>
                         </button>
@@ -1159,28 +1212,41 @@
             </div>
 
             <div class="room-stage">
-                <!-- BACK: Music Player -->
-                <div class="player-back-layer">
-                    <div class="disc-wrap">
-                        <div id="discGlow" class="disc-glow"></div>
-                        <div class="disc-ring"></div>
-                        <div id="vinylDisc" class="disc">
-                            <img id="discArt" class="disc-art" alt="">
-                            <div class="disc-center-hole">
-                                <i class="fas fa-music"></i>
-                            </div>
+                <div id="emptyStageHint" class="empty-stage-hint">
+                    <i class="fas fa-music"></i>
+                    <p id="emptyStageText">Search a song from the top right to start</p>
+                </div>
+
+                <!-- RIGHT SIDE: 100% Transparent Top-to-Bottom Live Chat -->
+                <aside class="transparent-chat-overlay">
+                    <div id="chatStream" class="chat-stream">
+                        <div class="chat-spacer"></div>
+                    </div>
+                    <form id="chatForm" class="chat-input-form">
+                        <input id="chatInput" class="chat-input" type="text" maxlength="200" placeholder="Say something..." autocomplete="off">
+                        <button class="chat-send-btn" type="submit" title="Send">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </aside>
+
+                <!-- BOTTOM TRANSLUCENT PLAYER HUD (FULL THUMBNAIL VISIBLE BEHIND!) -->
+                <div class="player-hud">
+                    <div class="hud-top-row">
+                        <div class="hud-meta">
+                            <div id="trackTitle" class="track-title">No track playing</div>
+                            <div id="trackSub" class="track-sub">Waiting for admin to play a song</div>
                         </div>
+                        <button id="moodPill" class="mood-pill" type="button" title="Mood Auto-Shuffle">
+                            <span id="eqBars" class="eq-bars">
+                                <span class="eq-bar"></span>
+                                <span class="eq-bar"></span>
+                                <span class="eq-bar"></span>
+                            </span>
+                            <i class="fas fa-shuffle" style="font-size:9.5px;"></i>
+                            <span id="moodText">Auto Vibe</span>
+                        </button>
                     </div>
-
-                    <div id="eqBars" class="eq-bars">
-                        <span class="eq-bar"></span>
-                        <span class="eq-bar"></span>
-                        <span class="eq-bar"></span>
-                        <span class="eq-bar"></span>
-                    </div>
-
-                    <div id="trackTitle" class="track-title">No track playing</div>
-                    <div id="trackSub" class="track-sub">Waiting for admin to play a song</div>
 
                     <button id="unlockBanner" class="hidden" type="button">
                         <i class="fas fa-volume-high"></i>
@@ -1195,46 +1261,39 @@
                         </div>
                     </div>
 
-                    <div id="adminControls" class="controls-row hidden">
-                        <button id="prevBtn" class="ctrl-btn" title="Previous"><i class="fas fa-backward-step"></i></button>
-                        <button id="playPauseBtn" class="ctrl-btn play-main" title="Play / Pause"><i class="fas fa-play"></i></button>
-                        <button id="nextBtn" class="ctrl-btn" title="Next"><i class="fas fa-forward-step"></i></button>
-                        <button id="resyncBtn" class="ctrl-btn" title="Sync Everyone"><i class="fas fa-rotate"></i></button>
+                    <div class="hud-controls-row">
+                        <!-- Admin Controls -->
+                        <div id="adminControls" class="controls-group hidden">
+                            <button id="prevBtn" class="ctrl-btn" title="Previous"><i class="fas fa-backward-step"></i></button>
+                            <button id="playPauseBtn" class="ctrl-btn play-main" title="Play / Pause"><i class="fas fa-play"></i></button>
+                            <button id="nextBtn" class="ctrl-btn" title="Next / Mood Shuffle"><i class="fas fa-forward-step"></i></button>
+                            <button id="resyncBtn" class="ctrl-btn" title="Sync Everyone"><i class="fas fa-rotate"></i></button>
+                        </div>
+
+                        <!-- Listener Controls -->
+                        <div id="listenerControls" class="listener-control-bar hidden">
+                            <span>Synced to admin</span>
+                            <button id="listenerResyncBtn" class="resync-pill-btn" type="button">
+                                <i class="fas fa-rotate"></i>
+                                <span>Sync</span>
+                            </button>
+                        </div>
                     </div>
 
-                    <div id="listenerControls" class="listener-control-bar hidden">
-                        <span>Synced to room admin</span>
-                        <button id="listenerResyncBtn" class="resync-pill-btn" type="button">
-                            <i class="fas fa-rotate"></i>
-                            <span>Sync</span>
-                        </button>
-                    </div>
-
-                    <div class="members-box">
-                        <div class="members-label">
+                    <!-- Live Members Count + Names -->
+                    <div class="members-row">
+                        <span class="members-tag">
                             <i class="fas fa-users"></i>
                             <span>In Room (<span id="memberCountLabel">1</span>)</span>
-                        </div>
+                        </span>
                         <div id="listenersStrip" class="listeners-strip"></div>
                     </div>
                 </div>
-
-                <!-- FRONT RIGHT: Transparent Full-Height Chat -->
-                <aside class="transparent-chat-overlay">
-                    <div id="chatStream" class="chat-stream">
-                        <div class="chat-spacer"></div>
-                    </div>
-                    <form id="chatForm" class="chat-input-form">
-                        <input id="chatInput" class="chat-input" type="text" maxlength="200" placeholder="Say something..." autocomplete="off">
-                        <button class="chat-send-btn" type="submit" title="Send">
-                            <i class="fas fa-paper-plane"></i>
-                        </button>
-                    </form>
-                </aside>
             </div>
         </section>
     </div>
 
+    <!-- Bottom-Center Credit -->
     <footer class="footer-credit">
         <span>Coded by /</span>
         <a href="https://instagram.com/deadvishaal" target="_blank" rel="noopener noreferrer" class="ig-badge">
@@ -1253,7 +1312,6 @@
 
     <script>
     (function () {
-        // Optional free YouTube Data API v3 Key (paste here for 100% instant search anytime)
         const OPTIONAL_SEARCH_KEY = "";
 
         const RELAY_URL = 'wss://broker.emqx.io:8084/mqtt';
@@ -1270,6 +1328,8 @@
             { kind: 'inv',   url: 'https://invidious.jing.rocks' }
         ];
 
+        const MOOD_LIST = ['Auto', 'Sad', 'Chill', 'Romantic', 'Lofi', 'Hype'];
+
         // 100% Temporary In-Memory State (Zero Storage)
         let currentUser = null;
         let relayClient = null;
@@ -1280,12 +1340,24 @@
         let roomMembers = [];
         let seenMsgIds = new Set();
 
+        // Mood Auto-Shuffle Memory
+        let selectedMoodMode = 'Auto';
+        let activeMoodLabel = 'Auto Vibe';
+        let playedKeys = new Set();
+        let relatedPool = [];
+        let isShufflingNext = false;
+
         let heartbeatTimer = null;
         let aliveTimer = null;
         let joinRetryTimer = null;
         let uiTimer = null;
         let isSeeking = false;
 
+        // Live Search Suggestion Debounce State
+        let suggestTimer = null;
+        let suggestSeq = 0;
+
+        // Audio Engines (Direct Ad-Free FIRST -> Silent Fallback)
         let activeEngine = 'none';
         let streamCore = null;
         let coreReady = false;
@@ -1300,11 +1372,16 @@
             trackIndex: -1,
             isPlaying: false,
             currentTime: 0,
+            mood: 'Auto Vibe',
             updatedAt: Date.now()
         };
 
         // --- DOM ---
-        const dynamicBackdrop = document.getElementById('dynamicBackdrop');
+        const fullThumbLayer = document.getElementById('fullThumbLayer');
+        const fullThumbImg = document.getElementById('fullThumbImg');
+        const emptyStageHint = document.getElementById('emptyStageHint');
+        const emptyStageText = document.getElementById('emptyStageText');
+
         const topBar = document.getElementById('topBar');
         const topAvatar = document.getElementById('topAvatar');
         const topUserName = document.getElementById('topUserName');
@@ -1338,9 +1415,8 @@
         const searchDropdown = document.getElementById('searchDropdown');
         const listenerRolePill = document.getElementById('listenerRolePill');
 
-        const discGlow = document.getElementById('discGlow');
-        const vinylDisc = document.getElementById('vinylDisc');
-        const discArt = document.getElementById('discArt');
+        const moodPill = document.getElementById('moodPill');
+        const moodText = document.getElementById('moodText');
         const eqBars = document.getElementById('eqBars');
         const trackTitle = document.getElementById('trackTitle');
         const trackSub = document.getElementById('trackSub');
@@ -1364,7 +1440,7 @@
         const directAudio = document.getElementById('directAudio');
         const toastEl = document.getElementById('toast');
 
-        // --- WEBVIEW-SAFE FIRST-SUCCESS PROMISE HELPER (No Promise.any crash on old WebViews!) ---
+        // --- WEBVIEW-SAFE FIRST-SUCCESS PROMISE ---
         function firstSuccess(promises) {
             return new Promise((resolve, reject) => {
                 if (!promises || !promises.length) return reject(new Error('empty'));
@@ -1372,10 +1448,7 @@
                 let done = false;
                 promises.forEach((p) => {
                     Promise.resolve(p).then((val) => {
-                        if (!done) {
-                            done = true;
-                            resolve(val);
-                        }
+                        if (!done) { done = true; resolve(val); }
                     }).catch(() => {
                         remaining--;
                         if (!done && remaining === 0) reject(new Error('all failed'));
@@ -1384,7 +1457,7 @@
             });
         }
 
-        // --- SYNCHRONOUS AUDIO UNLOCK (Prevents Mobile/APK Autoplay Blocking!) ---
+        // --- INSTANT AUDIO UNLOCK ON FIRST TAP ---
         const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
         function primeAudioOnGesture() {
             if (audioUnlocked) return;
@@ -1462,12 +1535,167 @@
             }
         }
 
-        // --- FAST AD-FREE DIRECT AUDIO RESOLVER (1.8s Cap so Playback Never Freezes!) ---
-        async function resolveDirectAudioUrl(streamKey) {
-            const batch = MIRRORS.slice(0, 5);
+        // --- FULL-SCREEN HD THUMBNAIL LOADER (MAXRES FIRST -> AUTO CROP HQ FALLBACK) ---
+        let lastThumbKey = '';
+        function setFullScreenThumbnail(streamKey, fallbackCover) {
+            if (!streamKey) {
+                lastThumbKey = '';
+                fullThumbLayer.classList.remove('active');
+                emptyStageHint.classList.remove('hidden');
+                return;
+            }
+            if (lastThumbKey === streamKey) return;
+            lastThumbKey = streamKey;
+            emptyStageHint.classList.add('hidden');
+
+            if (/^[a-zA-Z0-9_-]{11}$/.test(streamKey)) {
+                const hiUrl = `https://i.ytimg.com/vi/${streamKey}/maxresdefault.jpg`;
+                const hqUrl = `https://i.ytimg.com/vi/${streamKey}/hqdefault.jpg`;
+                const probe = new Image();
+                probe.onload = () => {
+                    if (lastThumbKey !== streamKey) return;
+                    if (probe.naturalWidth > 200) {
+                        fullThumbImg.classList.remove('crop-bars');
+                        fullThumbImg.src = hiUrl;
+                    } else {
+                        fullThumbImg.classList.add('crop-bars');
+                        fullThumbImg.src = hqUrl;
+                    }
+                    fullThumbLayer.classList.add('active');
+                };
+                probe.onerror = () => {
+                    if (lastThumbKey !== streamKey) return;
+                    fullThumbImg.classList.add('crop-bars');
+                    fullThumbImg.src = hqUrl;
+                    fullThumbLayer.classList.add('active');
+                };
+                probe.src = hiUrl;
+            } else if (fallbackCover) {
+                fullThumbImg.classList.remove('crop-bars');
+                fullThumbImg.src = fallbackCover;
+                fullThumbLayer.classList.add('active');
+            }
+        }
+
+        // --- MOOD DETECTOR & AUTO-SHUFFLE ENGINE ---
+        function detectMoodFromTrack(track) {
+            if (selectedMoodMode !== 'Auto') return selectedMoodMode;
+            const hay = ((track?.title || '') + ' ' + (track?.artist || '')).toLowerCase();
+            if (/lofi|lo-fi|slowed|reverb|ambient|unplugged|acoustic|midnight|rain/.test(hay)) return 'Lofi';
+            if (/sad|heartbreak|broken|alone|dard|judai|bewafa|bhula|tanha|yaad|cry|lonely|alvida|juice wrld|xxxtentacion|hurt|pain/.test(hay)) return 'Sad';
+            if (/love|pyar|ishq|mohabbat|romantic|dil|dular|sanam|jaan|tum hi|tere|mere|saath|forever|soulmate/.test(hay)) return 'Romantic';
+            if (/phonk|remix|dj|party|bass|trap|hip hop|rap|drill|club|workout|hype|hard|sigma|uzi/.test(hay)) return 'Hype';
+            if (/chill|vibe|dream|soft|breeze|sunset|night/.test(hay)) return 'Chill';
+            return 'Chill';
+        }
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        async function playNextMoodShuffle() {
+            if (!isHost || isShufflingNext) return;
+            isShufflingNext = true;
+
+            try {
+                const currentTrack = roomState.queue[roomState.trackIndex];
+                const mood = detectMoodFromTrack(currentTrack);
+                activeMoodLabel = mood + ' Vibe';
+                roomState.mood = activeMoodLabel;
+
+                // 1. Check unplayed tracks in room queue first (shuffled)
+                const unplayedInQueue = [];
+                roomState.queue.forEach((t, idx) => {
+                    if (idx !== roomState.trackIndex && !playedKeys.has(t.streamKey)) {
+                        unplayedInQueue.push(idx);
+                    }
+                });
+                if (unplayedInQueue.length > 0) {
+                    const pickIdx = unplayedInQueue[Math.floor(Math.random() * unplayedInQueue.length)];
+                    roomState.trackIndex = pickIdx;
+                    roomState.currentTime = 0;
+                    roomState.isPlaying = true;
+                    roomState.updatedAt = Date.now();
+                    applyRoomStateToPlayer(roomState, true);
+                    broadcastHostState(true);
+                    return;
+                }
+
+                // 2. Pick from shuffled related tracks matching the current song
+                const freshRelated = shuffleArray(relatedPool.filter((t) => t.streamKey && !playedKeys.has(t.streamKey)));
+                if (freshRelated.length > 0) {
+                    const chosen = freshRelated[0];
+                    relatedPool = relatedPool.filter((t) => t.streamKey !== chosen.streamKey);
+                    pushAutoShuffledTrack(chosen, mood);
+                    return;
+                }
+
+                // 3. Search fresh mood-matched songs automatically
+                const artistHint = currentTrack && currentTrack.artist && currentTrack.artist !== 'Unknown Artist' && currentTrack.artist !== 'Live Stream'
+                    ? currentTrack.artist
+                    : '';
+                const moodQueryMap = {
+                    Sad: (artistHint ? artistHint + ' sad emotional' : 'sad emotional heartbreak') + ' song',
+                    Lofi: (artistHint ? artistHint + ' slowed reverb lofi' : 'chill lofi slowed reverb') + ' song',
+                    Romantic: (artistHint ? artistHint + ' romantic love' : 'romantic love aesthetic') + ' song',
+                    Hype: (artistHint ? artistHint + ' remix hype' : 'hype bass remix') + ' song',
+                    Chill: (artistHint ? artistHint + ' chill aesthetic' : 'chill late night vibe') + ' song'
+                };
+                const q = moodQueryMap[mood] || 'chill aesthetic song';
+                showToast('Finding next ' + mood + ' track...');
+
+                const found = await searchTracksOnline(q);
+                const freshFound = shuffleArray(found.filter((t) => t.streamKey && !playedKeys.has(t.streamKey)));
+                if (freshFound.length > 0) {
+                    relatedPool = relatedPool.concat(freshFound.slice(1, 7));
+                    pushAutoShuffledTrack(freshFound[0], mood);
+                } else if (roomState.queue.length > 1) {
+                    // Reset played set if everything was exhausted and shuffle existing queue
+                    playedKeys.clear();
+                    const nextIdx = (roomState.trackIndex + 1) % roomState.queue.length;
+                    roomState.trackIndex = nextIdx;
+                    roomState.currentTime = 0;
+                    roomState.isPlaying = true;
+                    roomState.updatedAt = Date.now();
+                    applyRoomStateToPlayer(roomState, true);
+                    broadcastHostState(true);
+                }
+            } finally {
+                isShufflingNext = false;
+            }
+        }
+
+        function pushAutoShuffledTrack(item, mood) {
+            const songObj = {
+                id: 'trk-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+                streamKey: item.streamKey,
+                directUrl: item.directUrl || '',
+                title: item.title,
+                artist: item.artist,
+                cover: item.cover
+            };
+            roomState.mood = mood + ' Vibe';
+            handleAdminAction({ action: 'ADD_SONG', song: songObj, playNow: true });
+            const sysMsg = {
+                id: 'shuf-' + Date.now(),
+                system: true,
+                text: 'Auto-shuffled (' + mood + ' mood): ' + item.title
+            };
+            appendChatLine(sysMsg);
+            publishRelay({ type: 'CHAT', msg: sysMsg });
+        }
+
+        // --- DIRECT AD-FREE AUDIO + RELATED TRACKS RESOLVER ---
+        async function resolveDirectAudioAndRelated(streamKey) {
+            const batch = MIRRORS.slice(0, 6);
             const tasks = batch.map(async (m) => {
                 if (m.kind === 'piped') {
-                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 1800);
+                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 2500);
                     if (!data || !Array.isArray(data.audioStreams) || !data.audioStreams.length) throw new Error('no streams');
                     const sorted = data.audioStreams
                         .filter((s) => s.url)
@@ -1478,15 +1706,45 @@
                             return (b.bitrate || 0) - (a.bitrate || 0);
                         });
                     if (!sorted.length) throw new Error('empty');
-                    return sorted[0].url;
+
+                    const rel = [];
+                    if (Array.isArray(data.relatedStreams)) {
+                        for (const r of data.relatedStreams) {
+                            const rk = extractStreamKey(r.url || '');
+                            if (!rk || (r.duration && (r.duration < 60 || r.duration > 600))) continue;
+                            rel.push({
+                                streamKey: rk,
+                                title: cleanTrackTitle(r.title),
+                                artist: cleanArtistName(r.uploaderName),
+                                cover: `https://i.ytimg.com/vi/${rk}/hqdefault.jpg`
+                            });
+                            if (rel.length >= 8) break;
+                        }
+                    }
+                    return { audioUrl: sorted[0].url, related: rel };
                 } else {
-                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 1800);
+                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 2500);
                     if (!data || !Array.isArray(data.adaptiveFormats)) throw new Error('no formats');
                     const audioFormats = data.adaptiveFormats
                         .filter((f) => f.url && /^audio\//i.test(f.type || ''))
                         .sort((a, b) => (/mp4|m4a/i.test(b.type) ? 1 : 0) - (/mp4|m4a/i.test(a.type) ? 1 : 0));
                     if (!audioFormats.length) throw new Error('empty');
-                    return audioFormats[0].url;
+
+                    const rel = [];
+                    if (Array.isArray(data.recommendedVideos)) {
+                        for (const r of data.recommendedVideos) {
+                            if (!r.videoId || r.videoId.length !== 11) continue;
+                            if (r.lengthSeconds && (r.lengthSeconds < 60 || r.lengthSeconds > 600)) continue;
+                            rel.push({
+                                streamKey: r.videoId,
+                                title: cleanTrackTitle(r.title),
+                                artist: cleanArtistName(r.author),
+                                cover: `https://i.ytimg.com/vi/${r.videoId}/hqdefault.jpg`
+                            });
+                            if (rel.length >= 8) break;
+                        }
+                    }
+                    return { audioUrl: audioFormats[0].url, related: rel };
                 }
             });
             try {
@@ -1496,7 +1754,7 @@
             }
         }
 
-        // --- HIDDEN FALLBACK STREAM ENGINE ---
+        // --- HIDDEN FALLBACK STREAM CORE ---
         window.onYouTubeIframeAPIReady = function () {
             const vars = {
                 autoplay: 0, controls: 0, disablekb: 1, fs: 0,
@@ -1521,15 +1779,16 @@
                     onStateChange: (e) => {
                         if (activeEngine === 'fallback') {
                             if (e.data === YT.PlayerState.PLAYING) unlockBanner.classList.add('hidden');
-                            if (e.data === YT.PlayerState.ENDED && isHost) handleAdminAction({ action: 'NEXT' });
+                            if (e.data === YT.PlayerState.ENDED && isHost) playNextMoodShuffle();
                         }
                     },
                     onError: (e) => {
                         if (activeEngine === 'fallback') {
-                            if (window.location.protocol === 'file:') {
-                                showToast('Host on HTTPS (GitHub Pages) for audio playback');
+                            if (isHost) {
+                                showToast('Skipping restricted track...');
+                                playNextMoodShuffle();
                             } else {
-                                showToast('Track restricted (Code ' + e.data + '), try another song');
+                                showToast('Track unavailable (Code ' + e.data + ')');
                             }
                         }
                     }
@@ -1538,7 +1797,7 @@
         };
 
         directAudio.addEventListener('ended', () => {
-            if (activeEngine === 'direct' && isHost) handleAdminAction({ action: 'NEXT' });
+            if (activeEngine === 'direct' && isHost) playNextMoodShuffle();
         });
 
         directAudio.addEventListener('error', () => {
@@ -1627,13 +1886,13 @@
         async function loadTrackSmart(track) {
             const myToken = ++loadToken;
             loadedStreamKey = track.streamKey;
+            playedKeys.add(track.streamKey);
 
             directAudio.pause();
             if (streamCore && coreReady && typeof streamCore.pauseVideo === 'function') {
                 try { streamCore.pauseVideo(); } catch {}
             }
 
-            // If user pasted a direct MP3/M4A URL, play immediately
             if (track.directUrl) {
                 activeEngine = 'direct';
                 directAudio.src = track.directUrl;
@@ -1648,13 +1907,16 @@
                 return;
             }
 
-            // Fast 1.8s attempt for ad-free direct audio, then instant fallback
-            const directUrl = await resolveDirectAudioUrl(track.streamKey);
+            const resolved = await resolveDirectAudioAndRelated(track.streamKey);
             if (myToken !== loadToken) return;
 
-            if (directUrl) {
+            if (resolved && resolved.related && resolved.related.length) {
+                relatedPool = resolved.related.concat(relatedPool).slice(0, 18);
+            }
+
+            if (resolved && resolved.audioUrl) {
                 activeEngine = 'direct';
-                directAudio.src = directUrl;
+                directAudio.src = resolved.audioUrl;
                 directAudio.onloadedmetadata = () => {
                     if (myToken !== loadToken) return;
                     const t = getLiveTargetTime(roomState);
@@ -1669,19 +1931,17 @@
         }
 
         function applyRoomStateToPlayer(state, forceSeek = false) {
+            moodText.textContent = state.mood || activeMoodLabel;
+
             if (!state.queue.length || state.trackIndex < 0 || !state.queue[state.trackIndex]) {
                 loadedStreamKey = null;
                 loadToken++;
                 stopAllEngines();
+                setFullScreenThumbnail('', '');
                 trackTitle.textContent = 'No track playing';
                 trackSub.textContent = isHost
                     ? 'Search a song from the top right'
                     : 'Waiting for admin to play a song';
-                discArt.classList.remove('loaded');
-                discArt.removeAttribute('src');
-                dynamicBackdrop.classList.remove('active');
-                vinylDisc.classList.remove('playing');
-                discGlow.classList.remove('active');
                 eqBars.classList.remove('playing');
                 playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
                 seekBar.value = 0;
@@ -1696,24 +1956,13 @@
 
             trackTitle.textContent = track.title;
             trackSub.textContent = track.artist + (state.isPlaying ? ' • Synced' : ' • Paused');
-            vinylDisc.classList.toggle('playing', state.isPlaying);
-            discGlow.classList.toggle('active', state.isPlaying);
             eqBars.classList.toggle('playing', state.isPlaying);
             playPauseBtn.innerHTML = state.isPlaying
                 ? '<i class="fas fa-pause"></i>'
                 : '<i class="fas fa-play"></i>';
 
-            if (track.cover) {
-                if (discArt.src !== track.cover) {
-                    discArt.src = track.cover;
-                    dynamicBackdrop.style.backgroundImage = `url("${track.cover}")`;
-                }
-                discArt.classList.add('loaded');
-                dynamicBackdrop.classList.add('active');
-            } else {
-                discArt.classList.remove('loaded');
-                dynamicBackdrop.classList.remove('active');
-            }
+            // Full-Screen Crisp Thumbnail!
+            setFullScreenThumbnail(track.streamKey, track.cover);
 
             if (loadedStreamKey !== track.streamKey) {
                 loadTrackSmart(track);
@@ -1759,7 +2008,82 @@
             }
         });
 
-        // --- ADMIN-ONLY MULTI-MIRROR SONG SEARCH ---
+        // --- LIVE SEARCH SUGGESTIONS WHILE TYPING (FAST JSONP — ZERO CORS BLOCK!) ---
+        function fetchLiveSuggestions(query) {
+            return new Promise((resolve) => {
+                const cbName = '__ltSug_' + (++suggestSeq) + '_' + Date.now();
+                const script = document.createElement('script');
+                let finished = false;
+
+                const cleanup = () => {
+                    try { delete window[cbName]; } catch { window[cbName] = undefined; }
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                };
+
+                const timer = setTimeout(() => {
+                    if (!finished) { finished = true; cleanup(); resolve([]); }
+                }, 2600);
+
+                window[cbName] = (data) => {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    cleanup();
+                    const list = [];
+                    if (Array.isArray(data) && Array.isArray(data[1])) {
+                        for (const entry of data[1]) {
+                            const txt = Array.isArray(entry) ? entry[0] : entry;
+                            if (typeof txt === 'string' && txt.trim()) list.push(txt.trim());
+                            if (list.length >= 6) break;
+                        }
+                    }
+                    resolve(list);
+                };
+
+                script.onerror = () => {
+                    if (!finished) { finished = true; clearTimeout(timer); cleanup(); resolve([]); }
+                };
+                script.src = `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(query)}&callback=${cbName}`;
+                document.head.appendChild(script);
+            });
+        }
+
+        function renderSuggestionsDropdown(suggestions) {
+            if (!suggestions.length) {
+                searchDropdown.classList.add('hidden');
+                return;
+            }
+            searchDropdown.innerHTML = '<div class="dropdown-section-label">Suggestions</div>';
+            suggestions.forEach((txt) => {
+                const row = document.createElement('div');
+                row.className = 'suggest-item';
+                row.innerHTML = `<i class="fas fa-magnifying-glass"></i><span class="suggest-text">${escapeHtml(txt)}</span>`;
+                row.addEventListener('click', () => {
+                    searchInput.value = txt;
+                    runTrackSearch(txt);
+                });
+                searchDropdown.appendChild(row);
+            });
+            searchDropdown.classList.remove('hidden');
+        }
+
+        searchInput.addEventListener('input', () => {
+            if (!isHost) return;
+            const q = searchInput.value.trim();
+            clearTimeout(suggestTimer);
+            if (q.length < 2 || /^https?:\/\//i.test(q)) {
+                searchDropdown.classList.add('hidden');
+                return;
+            }
+            const reqId = ++suggestSeq;
+            suggestTimer = setTimeout(async () => {
+                const sugs = await fetchLiveSuggestions(q);
+                if (reqId !== suggestSeq || searchInput.value.trim() !== q) return;
+                renderSuggestionsDropdown(sugs);
+            }, 220);
+        });
+
+        // --- MULTI-MIRROR SONG SEARCH ---
         function parseMirrorResults(kind, data) {
             const list = [];
             if (kind === 'piped' && data && Array.isArray(data.items)) {
@@ -1797,7 +2121,6 @@
         async function searchTracksOnline(query) {
             const trimmed = query.trim();
 
-            // Direct MP3/M4A link support
             if (/^https?:\/\/.+\.(mp3|m4a|ogg|wav)(\?.*)?$/i.test(trimmed)) {
                 return [{
                     streamKey: 'url-' + Date.now(),
@@ -1809,7 +2132,6 @@
                 }];
             }
 
-            // Direct link support
             const directKey = extractStreamKey(trimmed);
             if (directKey) {
                 let title = 'Audio Track', artist = 'Live Stream';
@@ -1840,7 +2162,6 @@
                 } catch {}
             }
 
-            // Race reliable mirrors using filter=all (more compatible than music_songs)
             const q = encodeURIComponent(trimmed + ' song');
             for (let i = 0; i < MIRRORS.length; i += 4) {
                 const batch = MIRRORS.slice(i, i + 4);
@@ -1866,9 +2187,14 @@
             searchDropdown.classList.remove('hidden');
 
             if (!results.length) {
-                searchDropdown.innerHTML = '<div class="search-state">Search servers are busy right now.<br>Try again or paste a song link directly.</div>';
+                searchDropdown.innerHTML = '<div class="search-state">No songs found right now.<br>Try another keyword or paste a song link.</div>';
                 return;
             }
+
+            const lbl = document.createElement('div');
+            lbl.className = 'dropdown-section-label';
+            lbl.textContent = 'Tracks';
+            searchDropdown.appendChild(lbl);
 
             results.forEach((item) => {
                 const row = document.createElement('div');
@@ -1876,7 +2202,7 @@
                 row.innerHTML = `
                     <div class="result-left">
                         <div class="result-thumb">
-                            ${item.cover ? `<img src="${escapeHtml(item.cover)}" alt="" loading="lazy">` : '<i class="fas fa-music" style="margin:11px;color:#c4b5fd;"></i>'}
+                            ${item.cover ? `<img src="${escapeHtml(item.cover)}" alt="" loading="lazy">` : '<i class="fas fa-music" style="margin:12px;color:#c4b5fd;"></i>'}
                         </div>
                         <div class="result-info">
                             <div class="result-title">${escapeHtml(item.title)}</div>
@@ -1900,6 +2226,14 @@
                         artist: item.artist,
                         cover: item.cover
                     };
+                    if (playNow) {
+                        const detected = detectMoodFromTrack(songObj);
+                        activeMoodLabel = detected + ' Vibe';
+                        roomState.mood = activeMoodLabel;
+                        // Seed related pool with remaining search results for smooth mood auto-shuffle
+                        const others = results.filter((r) => r.streamKey !== item.streamKey);
+                        relatedPool = others.concat(relatedPool).slice(0, 18);
+                    }
                     handleAdminAction({ action: 'ADD_SONG', song: songObj, playNow });
                     searchDropdown.classList.add('hidden');
                     searchInput.value = '';
@@ -1913,12 +2247,12 @@
             });
         }
 
-        searchForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
+        async function runTrackSearch(query) {
             primeAudioOnGesture();
-            if (!isHost) return showToast('Only room admin can search and play songs');
-            const q = searchInput.value.trim();
-            if (!q) return showToast('Enter a song name or paste a link');
+            clearTimeout(suggestTimer);
+            suggestSeq++;
+            const q = (query || '').trim();
+            if (!q) return showToast('Enter a song name');
 
             searchBtn.disabled = true;
             searchDropdown.classList.remove('hidden');
@@ -1927,10 +2261,29 @@
             const results = await searchTracksOnline(q);
             searchBtn.disabled = false;
             renderSearchDropdown(results);
+        }
+
+        searchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!isHost) return showToast('Only room admin can search and play songs');
+            runTrackSearch(searchInput.value);
         });
 
         document.addEventListener('click', (e) => {
             if (!searchWrap.contains(e.target)) searchDropdown.classList.add('hidden');
+        });
+
+        // Admin Mood Cycle Button (Auto -> Sad -> Chill -> Romantic -> Lofi -> Hype)
+        moodPill.addEventListener('click', () => {
+            if (!isHost) return;
+            const nextIdx = (MOOD_LIST.indexOf(selectedMoodMode) + 1) % MOOD_LIST.length;
+            selectedMoodMode = MOOD_LIST[nextIdx];
+            activeMoodLabel = selectedMoodMode === 'Auto' ? 'Auto Vibe' : (selectedMoodMode + ' Vibe');
+            roomState.mood = activeMoodLabel;
+            moodText.textContent = activeMoodLabel;
+            relatedPool = []; // Refresh next shuffle picks for new mood
+            broadcastHostState(false);
+            showToast('Shuffle mood: ' + activeMoodLabel);
         });
 
         // --- LIVE-TO-LIVE TRANSPARENT CHAT ---
@@ -1999,6 +2352,10 @@
             roomView.classList.toggle('hidden', viewName !== 'room');
             topBar.classList.toggle('hidden', viewName !== 'lobby');
 
+            if (viewName !== 'room') {
+                fullThumbLayer.classList.remove('active');
+            }
+
             if (currentUser) {
                 topAvatar.textContent = currentUser.name.charAt(0).toUpperCase();
                 topUserName.textContent = currentUser.name;
@@ -2042,7 +2399,11 @@
             listenerRolePill.classList.toggle('hidden', isHost);
             adminControls.classList.toggle('hidden', !isHost);
             listenerControls.classList.toggle('hidden', isHost);
+            moodPill.classList.toggle('readonly', !isHost);
             seekBar.disabled = !isHost;
+            emptyStageText.textContent = isHost
+                ? 'Search a song from the top right to start'
+                : 'Waiting for room admin to play a song';
         }
 
         function renderMembers() {
@@ -2105,10 +2466,9 @@
                 if (!hasSongs) return;
                 roomState.currentTime = Math.max(0, Number(cmd.time) || 0);
             } else if (cmd.action === 'NEXT') {
-                if (!hasSongs) return;
-                roomState.trackIndex = (roomState.trackIndex + 1) % roomState.queue.length;
-                roomState.currentTime = 0;
-                roomState.isPlaying = true;
+                if (!hasSongs) return showToast('Search and pick a song first');
+                playNextMoodShuffle();
+                return;
             } else if (cmd.action === 'PREV') {
                 if (!hasSongs) return;
                 roomState.trackIndex = (roomState.trackIndex - 1 + roomState.queue.length) % roomState.queue.length;
@@ -2127,7 +2487,7 @@
             }
 
             roomState.updatedAt = Date.now();
-            const force = cmd.action === 'SEEK' || cmd.action === 'NEXT' || cmd.action === 'PREV' || (cmd.action === 'ADD_SONG' && cmd.playNow);
+            const force = cmd.action === 'SEEK' || cmd.action === 'PREV' || (cmd.action === 'ADD_SONG' && cmd.playNow);
             applyRoomStateToPlayer(roomState, force);
             broadcastHostState(force);
         }
@@ -2173,12 +2533,16 @@
             roomTopic = TOPIC_PREFIX + code;
             isHost = true;
             seenMsgIds.clear();
+            playedKeys.clear();
+            relatedPool = [];
+            selectedMoodMode = 'Auto';
+            activeMoodLabel = 'Auto Vibe';
             loadedStreamKey = null;
 
             membersMap = {};
             membersMap[currentUser.id] = { id: currentUser.id, name: currentUser.name, isHost: true, lastSeen: Date.now() };
             roomMembers = [membersMap[currentUser.id]];
-            roomState = { queue: [], trackIndex: -1, isPlaying: false, currentTime: 0, updatedAt: Date.now() };
+            roomState = { queue: [], trackIndex: -1, isPlaying: false, currentTime: 0, mood: 'Auto Vibe', updatedAt: Date.now() };
 
             const timeout = setTimeout(() => {
                 if (!relayClient || !relayClient.connected) {
@@ -2358,11 +2722,12 @@
             clearInterval(aliveTimer);
             clearInterval(joinRetryTimer);
             clearInterval(uiTimer);
+            clearTimeout(suggestTimer);
             loadToken++;
             stopAllEngines();
+            setFullScreenThumbnail('', '');
             unlockBanner.classList.add('hidden');
             searchDropdown.classList.add('hidden');
-            dynamicBackdrop.classList.remove('active');
             chatStream.innerHTML = '<div class="chat-spacer"></div>';
             loadedStreamKey = null;
 
@@ -2381,6 +2746,8 @@
             roomCode = '';
             membersMap = {};
             roomMembers = [];
+            relatedPool = [];
+            playedKeys.clear();
 
             if (currentUser) setView('lobby');
             if (!silent) showToast('Left the room');
