@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
     <title>Listen Together</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,11 +11,12 @@
     <style>
         :root {
             --bg-dark: #05070e;
-            --glass-bg: rgba(255, 255, 255, 0.06);
-            --glass-border: rgba(255, 255, 255, 0.14);
-            --glass-highlight: rgba(255, 255, 255, 0.28);
+            --locked-vh: 100lvh;
+            --glass-bg: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.16);
+            --glass-highlight: rgba(255, 255, 255, 0.22);
             --text-main: #f8faff;
-            --text-muted: #a3aec7;
+            --text-muted: #b2bdd6;
             --accent-1: #7c5cff;
             --accent-2: #38bdf8;
             --success: #34d399;
@@ -38,10 +39,13 @@
             touch-action: manipulation;
         }
 
-        /* Ambient Aurora (Shown when no track is playing or in Auth/Lobby) */
+        /* Ambient Aurora (Locked height so keyboard never shifts background) */
         .ambient-bg {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: var(--locked-vh);
             z-index: 0;
             overflow: hidden;
             pointer-events: none;
@@ -76,48 +80,144 @@
             100% { transform: translate(40px, -32px) scale(1.14); }
         }
 
-        /* FULL-SCREEN CRISP SONG THUMBNAIL LAYER (BACK OF PLAYER) */
-        .fullscreen-thumb-layer {
+        /* ================= LAYER 1: LOCKED FULL-SCREEN BLURRED PLAYING VIDEO ================= */
+        .video-bg-layer {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: var(--locked-vh);
             z-index: 1;
+            overflow: hidden;
+            background: #04060d;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.65s ease;
+        }
+        .video-bg-layer.active { opacity: 1; }
+
+        #fallbackBgArt {
+            position: absolute;
+            inset: -40px;
+            background-size: cover;
+            background-position: center;
+            filter: blur(42px) saturate(1.55) brightness(0.55);
+            transform: scale(1.12);
+        }
+
+        .bg-video-cover {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100vw;
+            height: 56.25vw;
+            min-height: var(--locked-vh);
+            min-width: calc(var(--locked-vh) * 1.7778);
+            transform: translate(-50%, -50%) scale(1.26);
+            filter: blur(20px) saturate(1.45) brightness(0.66);
+        }
+        .bg-video-cover iframe,
+        #ytBgSlot {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+
+        /* Smooth Multi-Step Progressive Blur (Locked Height) */
+        .prog-blur-stack {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: var(--locked-vh);
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+        .prog-blur-stack.active { opacity: 1; }
+        .pb-layer { position: absolute; inset: 0; }
+        .pb-top-1 {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 36%);
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 36%);
+        }
+        .pb-top-2 {
+            backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 24%);
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 8%, transparent 24%);
+        }
+        .pb-bot-1 {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            mask-image: linear-gradient(to top, #000 0%, #000 26%, transparent 48%);
+            -webkit-mask-image: linear-gradient(to top, #000 0%, #000 26%, transparent 48%);
+        }
+        .pb-bot-2 {
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            mask-image: linear-gradient(to top, #000 0%, #000 14%, transparent 34%);
+            -webkit-mask-image: linear-gradient(to top, #000 0%, #000 14%, transparent 34%);
+        }
+
+        /* ================= LAYER 2: LOCKED 1080p 1:1 SQUARE VIDEO (NEVER MOVES ON KEYBOARD) ================= */
+        .video-square-wrap {
+            position: fixed;
+            top: calc(var(--locked-vh) * 0.45);
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(100vw, var(--locked-vh));
+            height: min(100vw, var(--locked-vh));
+            z-index: 3;
             overflow: hidden;
             pointer-events: none;
             opacity: 0;
-            transition: opacity 0.65s ease;
+            transition: opacity 0.6s ease;
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
         }
-        .fullscreen-thumb-layer.active {
-            opacity: 1;
+        .video-square-wrap.active { opacity: 1; }
+
+        .square-yt-inner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 1920px;
+            height: 1080px;
+            transform-origin: center center;
+            transform: translate(-50%, -50%) scale(0.5);
+            will-change: transform;
         }
-        .fullscreen-thumb-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center;
+        .square-yt-inner iframe,
+        #ytMainSlot {
+            width: 1920px;
+            height: 1080px;
+            border: 0;
             display: block;
-            transform: scale(1.02);
-            transition: transform 0.6s ease;
-        }
-        .fullscreen-thumb-img.crop-bars {
-            transform: scale(1.36);
         }
 
-        /* Soft Cinematic Edge Gradient so Full Thumbnail Shines Clearly While Text Stays Readable */
+        /* Soft Top & Bottom Progressive Dark Scrim (Locked Height) */
         .stage-scrim {
             position: fixed;
-            inset: 0;
-            z-index: 2;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: var(--locked-vh);
+            z-index: 4;
             pointer-events: none;
             background: linear-gradient(
                 to bottom,
-                rgba(4, 6, 14, 0.68) 0%,
-                rgba(4, 6, 14, 0.08) 22%,
-                rgba(4, 6, 14, 0.12) 56%,
-                rgba(4, 6, 14, 0.88) 100%
+                rgba(4, 6, 14, 0.62) 0%,
+                rgba(4, 6, 14, 0.04) 18%,
+                rgba(4, 6, 14, 0.05) 62%,
+                rgba(4, 6, 14, 0.78) 100%
             );
         }
 
-        /* Single-Screen App Shell (Zero Page Scroll) */
+        /* Single-Screen Fixed Shell (Adjusts to keyboard while video stays locked!) */
         .app-shell {
             position: relative;
             z-index: 5;
@@ -125,23 +225,35 @@
             width: 100%;
             max-width: 1200px;
             margin: 0 auto;
-            padding: 12px 16px 48px;
+            padding: 10px 14px 46px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
+        /* Ultra-Transparent Light-Blur Glass Surface */
         .glass {
-            background: linear-gradient(155deg, rgba(16, 20, 36, 0.56) 0%, rgba(10, 13, 26, 0.42) 100%);
-            backdrop-filter: blur(26px) saturate(1.35);
-            -webkit-backdrop-filter: blur(26px) saturate(1.35);
+            background: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border: 1px solid var(--glass-border);
             box-shadow:
-                0 20px 50px rgba(0, 0, 0, 0.48),
+                0 10px 32px rgba(0, 0, 0, 0.24),
                 inset 0 1px 0 var(--glass-highlight);
         }
 
         .hidden { display: none !important; }
+
+        /* ================= KEYBOARD-OPEN CHAT TYPING MODE ================= */
+        body.chat-typing .player-hud {
+            display: none !important;
+        }
+        body.chat-typing .footer-credit {
+            display: none !important;
+        }
+        body.chat-typing .app-shell {
+            padding-bottom: 10px;
+        }
 
         /* ================= LOBBY TOP BAR ================= */
         .top-bar {
@@ -169,14 +281,14 @@
             display: grid;
             place-items: center;
             font-size: 14px;
-            box-shadow: 0 8px 20px rgba(124, 92, 255, 0.45);
+            box-shadow: 0 8px 20px rgba(124, 92, 255, 0.40);
         }
         .user-pill { display: flex; align-items: center; gap: 10px; }
         .user-avatar {
             width: 31px; height: 31px;
             border-radius: 50%;
-            background: linear-gradient(135deg, rgba(124,92,255,0.58), rgba(56,189,248,0.52));
-            border: 1px solid rgba(255,255,255,0.30);
+            background: rgba(124, 92, 255, 0.28);
+            border: 1px solid rgba(255,255,255,0.28);
             display: grid;
             place-items: center;
             font-size: 12px;
@@ -190,14 +302,16 @@
         .icon-btn {
             width: 33px; height: 33px;
             border-radius: 11px;
-            border: 1px solid rgba(255,255,255,0.15);
-            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.16);
+            background: rgba(255,255,255,0.04);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             color: var(--text-main);
             cursor: pointer;
             display: grid;
             place-items: center;
         }
-        .icon-btn:hover { background: rgba(255,255,255,0.15); }
+        .icon-btn:hover { background: rgba(255,255,255,0.12); }
 
         /* ================= VIEW 1: TEMPORARY NAME ENTRY ================= */
         #authView {
@@ -222,7 +336,7 @@
             display: grid;
             place-items: center;
             font-size: 22px;
-            box-shadow: 0 14px 34px rgba(124, 92, 255, 0.48);
+            box-shadow: 0 14px 34px rgba(124, 92, 255, 0.45);
         }
         .auth-header h1 { font-size: 23px; font-weight: 700; letter-spacing: -0.45px; }
         .auth-header p { margin-top: 6px; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
@@ -241,8 +355,10 @@
             width: 100%;
             padding: 12px 14px 12px 40px;
             border-radius: 14px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: rgba(0, 0, 0, 0.34);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             color: var(--text-main);
             font-size: 14px;
             outline: none;
@@ -251,10 +367,10 @@
         .text-input.no-icon { padding-left: 14px; }
         .text-input:focus {
             border-color: rgba(124, 92, 255, 0.85);
-            background: rgba(0, 0, 0, 0.50);
-            box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
         }
-        .text-input::placeholder { color: #67728b; }
+        .text-input::placeholder { color: #8c98b5; }
 
         .btn {
             width: 100%;
@@ -273,16 +389,20 @@
         .btn:active { transform: scale(0.97); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-primary {
-            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            background: linear-gradient(135deg, rgba(124, 92, 255, 0.85), rgba(56, 189, 248, 0.85));
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             color: #ffffff;
-            box-shadow: 0 10px 26px rgba(124, 92, 255, 0.38);
+            box-shadow: 0 10px 26px rgba(124, 92, 255, 0.34);
         }
         .btn-glass {
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             border: 1px solid rgba(255, 255, 255, 0.16);
             color: var(--text-main);
         }
-        .btn-glass:hover { background: rgba(255, 255, 255, 0.14); }
+        .btn-glass:hover { background: rgba(255, 255, 255, 0.12); }
 
         .divider {
             display: flex;
@@ -296,13 +416,13 @@
             content: '';
             flex: 1;
             height: 1px;
-            background: rgba(255, 255, 255, 0.11);
+            background: rgba(255, 255, 255, 0.12);
         }
         .ephemeral-note {
             margin-top: 15px;
             text-align: center;
             font-size: 11px;
-            color: #7c88a2;
+            color: #8c98b5;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -338,7 +458,7 @@
             min-height: 232px;
             transition: transform 0.22s ease, border-color 0.22s ease;
         }
-        .action-box:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, 0.26); }
+        .action-box:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, 0.28); }
         .box-icon {
             width: 48px; height: 48px;
             border-radius: 15px;
@@ -348,13 +468,13 @@
             margin-bottom: 14px;
         }
         .box-icon.create {
-            background: linear-gradient(135deg, rgba(124, 92, 255, 0.38), rgba(244, 114, 182, 0.34));
-            border: 1px solid rgba(167, 139, 250, 0.48);
+            background: rgba(124, 92, 255, 0.18);
+            border: 1px solid rgba(167, 139, 250, 0.42);
             color: #f3e8ff;
         }
         .box-icon.join {
-            background: linear-gradient(135deg, rgba(56, 189, 248, 0.38), rgba(52, 211, 153, 0.30));
-            border: 1px solid rgba(125, 211, 252, 0.48);
+            background: rgba(56, 189, 248, 0.18);
+            border: 1px solid rgba(125, 211, 252, 0.42);
             color: #e0f2fe;
         }
         .action-box h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
@@ -368,7 +488,7 @@
             font-size: 15.5px;
         }
 
-        /* ================= VIEW 3: FULL-SCREEN THUMBNAIL ROOM ================= */
+        /* ================= VIEW 3: SINGLE-LINE TOP BAR + 1:1 VIDEO ROOM ================= */
         #roomView {
             flex: 1;
             min-height: 0;
@@ -379,36 +499,36 @@
             position: relative;
         }
 
-        /* Top Bar + Compact Top-Right Search Bar */
+        /* STRICT SINGLE-LINE TRANSPARENT TOP HEADER */
         .room-top {
             flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            padding: 8px 12px;
-            border-radius: 20px;
+            flex-wrap: nowrap;
+            gap: 7px;
+            padding: 7px 9px;
+            border-radius: 18px;
             position: relative;
             z-index: 50;
         }
         .room-left {
             display: flex;
             align-items: center;
-            gap: 7px;
-            min-width: 0;
-            flex-wrap: nowrap;
+            gap: 5px;
+            flex-shrink: 0;
         }
         .code-badge {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            padding: 6px 11px;
-            border-radius: 12px;
-            background: rgba(124, 92, 255, 0.26);
-            border: 1px solid rgba(167, 139, 250, 0.50);
+            gap: 5px;
+            padding: 6px 9px;
+            border-radius: 11px;
+            background: rgba(124, 92, 255, 0.18);
+            border: 1px solid rgba(167, 139, 250, 0.42);
             font-weight: 700;
-            font-size: 12.5px;
-            letter-spacing: 1.6px;
+            font-size: 11.5px;
+            letter-spacing: 1.2px;
             cursor: pointer;
             white-space: nowrap;
         }
@@ -416,12 +536,12 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            padding: 6px 10px;
-            border-radius: 12px;
-            background: rgba(10, 14, 28, 0.42);
+            padding: 6px 8px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.14);
-            font-size: 11.5px;
-            color: #e4ebff;
+            font-size: 11px;
+            color: #f0f4ff;
             white-space: nowrap;
         }
         .role-pill {
@@ -429,50 +549,59 @@
             align-items: center;
             gap: 5px;
             padding: 6px 10px;
-            border-radius: 12px;
-            background: rgba(56, 189, 248, 0.16);
-            border: 1px solid rgba(56, 189, 248, 0.36);
+            border-radius: 11px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.32);
             font-size: 11px;
             font-weight: 600;
             color: #e0f2fe;
             white-space: nowrap;
+            margin-left: auto;
         }
         .dot {
             width: 7px; height: 7px;
             border-radius: 50%;
             background: var(--success);
             box-shadow: 0 0 10px var(--success);
+            flex-shrink: 0;
         }
         .dot.warn { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; }
         .btn-leave {
-            padding: 6px 11px;
-            border-radius: 12px;
-            border: 1px solid rgba(251, 113, 133, 0.40);
-            background: rgba(251, 113, 133, 0.20);
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            border: 1px solid rgba(251, 113, 133, 0.38);
+            background: rgba(251, 113, 133, 0.14);
             color: #ffe4e6;
-            font-size: 11.5px;
-            font-weight: 600;
+            font-size: 12px;
             cursor: pointer;
-            white-space: nowrap;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
         }
 
-        /* Compact Top-Right Search Bar + Live Suggestions Dropdown */
+        /* Single-Line Transparent Search Bar + Fixed 🔍 Button */
         .top-search-wrap {
             position: relative;
-            width: 245px;
-            flex-shrink: 0;
+            flex: 1;
+            min-width: 110px;
+            max-width: 260px;
+            margin-left: auto;
         }
         .top-search-form {
             display: flex;
             align-items: center;
-            background: rgba(0, 0, 0, 0.40);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border: 1px solid rgba(255, 255, 255, 0.20);
             border-radius: 999px;
-            padding: 3px 4px 3px 13px;
+            padding: 2px 3px 2px 11px;
+            height: 32px;
         }
         .top-search-form:focus-within {
-            border-color: rgba(124, 92, 255, 0.90);
-            background: rgba(0, 0, 0, 0.62);
+            border-color: rgba(124, 92, 255, 0.88);
+            background: rgba(10, 14, 28, 0.26);
         }
         .top-search-input {
             flex: 1;
@@ -483,68 +612,71 @@
             font-size: 12px;
             outline: none;
         }
-        .top-search-input::placeholder { color: #8c98b5; }
+        .top-search-input::placeholder { color: rgba(215, 224, 246, 0.72); }
         .top-search-btn {
-            width: 27px; height: 27px;
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
             border: none;
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
             color: #ffffff;
-            font-size: 10.5px;
+            font-size: 11px;
             cursor: pointer;
             display: grid;
             place-items: center;
             flex-shrink: 0;
         }
 
+        /* Transparent Light-Blur Search Dropdown */
         .search-dropdown {
             position: absolute;
             top: calc(100% + 8px);
             right: 0;
-            width: 335px;
+            width: 330px;
             max-width: calc(100vw - 24px);
             max-height: 58dvh;
             overflow-y: auto;
             border-radius: 20px;
             padding: 8px;
-            background: rgba(8, 12, 24, 0.94);
-            backdrop-filter: blur(28px);
-            -webkit-backdrop-filter: blur(28px);
+            background: rgba(8, 12, 24, 0.44);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.18);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
             display: flex;
             flex-direction: column;
             gap: 4px;
-            z-index: 80;
+            z-index: 85;
         }
         .dropdown-section-label {
             font-size: 10px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.7px;
-            color: #7c8aa6;
+            color: rgba(210, 222, 248, 0.72);
             padding: 4px 8px 2px;
         }
         .suggest-item {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
             padding: 8px 10px;
             border-radius: 11px;
             font-size: 12.5px;
-            color: #edf2ff;
+            color: #ffffff;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
             cursor: pointer;
             transition: background 0.15s ease;
         }
         .suggest-item:hover { background: rgba(124, 92, 255, 0.24); }
-        .suggest-item i { font-size: 11px; color: #7dd3fc; opacity: 0.85; }
+        .suggest-item i { font-size: 11px; color: #7dd3fc; opacity: 0.9; flex-shrink: 0; }
         .suggest-text {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        .search-state { padding: 16px 10px; text-align: center; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+        .search-state { padding: 16px 10px; text-align: center; font-size: 12px; color: #e2e8f8; line-height: 1.45; }
         .result-item {
             display: flex;
             align-items: center;
@@ -552,28 +684,28 @@
             gap: 9px;
             padding: 7px 9px;
             border-radius: 13px;
-            background: rgba(255, 255, 255, 0.045);
-            border: 1px solid rgba(255, 255, 255, 0.07);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.09);
             cursor: pointer;
         }
         .result-item:hover { background: rgba(124, 92, 255, 0.24); border-color: rgba(124, 92, 255, 0.45); }
         .result-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
         .result-thumb {
-            width: 40px; height: 40px;
-            border-radius: 9px;
+            width: 44px; height: 34px;
+            border-radius: 8px;
             overflow: hidden;
             background: rgba(255,255,255,0.08);
             flex-shrink: 0;
         }
-        .result-thumb img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.36); display: block; }
+        .result-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .result-info { min-width: 0; flex: 1; }
-        .result-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .result-artist { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .result-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+        .result-artist { font-size: 10.5px; color: rgba(220, 228, 248, 0.80); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .result-actions { display: flex; gap: 5px; flex-shrink: 0; }
         .mini-btn {
             width: 27px; height: 27px;
             border-radius: 8px;
-            border: 1px solid rgba(255,255,255,0.14);
+            border: 1px solid rgba(255,255,255,0.16);
             background: rgba(255,255,255,0.08);
             color: #ffffff;
             font-size: 10px;
@@ -582,7 +714,7 @@
             place-items: center;
         }
 
-        /* ================= OPEN FULL-SCREEN STAGE ================= */
+        /* ================= STAGE ================= */
         .room-stage {
             flex: 1;
             min-height: 0;
@@ -593,7 +725,6 @@
             overflow: hidden;
         }
 
-        /* Empty Prompt Center (Only visible when no song is playing yet) */
         .empty-stage-hint {
             position: absolute;
             top: 42%;
@@ -602,35 +733,32 @@
             text-align: center;
             pointer-events: none;
             z-index: 3;
-            opacity: 0.72;
+            opacity: 0.78;
             padding: 0 20px;
         }
         .empty-stage-hint i {
-            font-size: 42px;
+            font-size: 44px;
             margin-bottom: 12px;
             background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        .empty-stage-hint p {
-            font-size: 13.5px;
-            color: var(--text-muted);
-        }
+        .empty-stage-hint p { font-size: 13.5px; color: var(--text-muted); }
 
-        /* SLEEK BOTTOM-LEFT TRANSLUCENT PLAYER HUD (Leaves Full-Screen Thumbnail Completely Visible!) */
+        /* ULTRA-TRANSPARENT LIGHT-BLUR PLAYER HUD (Auto-hides when typing in live chat!) */
         .player-hud {
             position: relative;
             z-index: 8;
             width: 100%;
             max-width: 470px;
-            border-radius: 26px;
-            padding: 16px 18px 14px;
-            background: linear-gradient(160deg, rgba(10, 14, 28, 0.56) 0%, rgba(8, 11, 22, 0.42) 100%);
-            backdrop-filter: blur(22px) saturate(1.3);
-            -webkit-backdrop-filter: blur(22px) saturate(1.3);
+            border-radius: 24px;
+            padding: 14px 16px 12px;
+            background: rgba(10, 14, 28, 0.14);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border: 1px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.20);
         }
 
         .hud-top-row {
@@ -640,53 +768,63 @@
             gap: 10px;
             margin-bottom: 6px;
         }
-        .hud-meta {
-            min-width: 0;
-            flex: 1;
-        }
+        .hud-meta { min-width: 0; flex: 1; }
         .track-title {
-            font-size: 17px;
+            font-size: 16px;
             font-weight: 700;
             letter-spacing: -0.25px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
         }
         .track-sub {
             margin-top: 2px;
-            font-size: 12px;
-            color: rgba(226, 234, 252, 0.78);
+            font-size: 11.5px;
+            color: rgba(235, 242, 255, 0.86);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        /* Mood Auto-Shuffle Pill */
-        .mood-pill {
+        .hud-badges {
+            display: flex;
+            align-items: center;
+            gap: 6px;
             flex-shrink: 0;
+        }
+        .hd-tag {
+            padding: 4px 7px;
+            border-radius: 8px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.36);
+            color: #e0f2fe;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+        }
+        .lang-pill {
             display: inline-flex;
             align-items: center;
             gap: 5px;
             padding: 5px 10px;
             border-radius: 999px;
-            background: rgba(124, 92, 255, 0.24);
-            border: 1px solid rgba(167, 139, 250, 0.46);
+            background: rgba(124, 92, 255, 0.18);
+            border: 1px solid rgba(167, 139, 250, 0.42);
             color: #f3e8ff;
             font-size: 10.5px;
             font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
         }
-        .mood-pill.readonly { cursor: default; opacity: 0.9; }
-        .mood-pill:hover:not(.readonly) { background: rgba(124, 92, 255, 0.38); }
+        .lang-pill.readonly { cursor: default; opacity: 0.9; }
 
         .eq-bars {
             display: inline-flex;
             align-items: flex-end;
             gap: 2.5px;
             height: 11px;
-            margin-right: 2px;
         }
         .eq-bar {
             width: 2.5px;
@@ -705,18 +843,20 @@
         #unlockBanner {
             margin: 8px 0 2px;
             width: 100%;
-            padding: 7px 14px;
+            padding: 8px 14px;
             border-radius: 999px;
-            background: rgba(52, 211, 153, 0.22);
+            background: rgba(52, 211, 153, 0.20);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border: 1px solid rgba(52, 211, 153, 0.55);
-            color: #a7f3d0;
-            font-size: 11.5px;
+            color: #d1fae5;
+            font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
+            gap: 7px;
         }
 
         .progress-area { width: 100%; margin-top: 8px; }
@@ -726,7 +866,7 @@
             width: 100%;
             height: 5px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.20);
+            background: rgba(255, 255, 255, 0.24);
             outline: none;
             cursor: pointer;
         }
@@ -746,7 +886,8 @@
             justify-content: space-between;
             margin-top: 4px;
             font-size: 10.5px;
-            color: rgba(226, 234, 252, 0.78);
+            color: rgba(235, 242, 255, 0.86);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
             font-variant-numeric: tabular-nums;
         }
 
@@ -755,33 +896,28 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            margin-top: 10px;
+            margin-top: 9px;
         }
-        .controls-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+        .controls-group { display: flex; align-items: center; gap: 10px; }
         .ctrl-btn {
-            width: 38px; height: 38px;
+            width: 37px; height: 37px;
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.18);
-            background: rgba(255, 255, 255, 0.09);
+            background: rgba(255, 255, 255, 0.07);
             color: #ffffff;
             font-size: 12.5px;
             cursor: pointer;
             display: grid;
             place-items: center;
-            transition: transform 0.15s ease, background 0.18s ease;
         }
-        .ctrl-btn:hover { background: rgba(255, 255, 255, 0.18); }
+        .ctrl-btn:hover { background: rgba(255, 255, 255, 0.16); }
         .ctrl-btn:active { transform: scale(0.92); }
         .ctrl-btn.play-main {
-            width: 48px; height: 48px;
+            width: 46px; height: 46px;
             border: none;
-            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-            font-size: 17px;
-            box-shadow: 0 10px 26px rgba(124, 92, 255, 0.52);
+            background: linear-gradient(135deg, rgba(124, 92, 255, 0.88), rgba(56, 189, 248, 0.88));
+            font-size: 16px;
+            box-shadow: 0 10px 26px rgba(124, 92, 255, 0.48);
         }
 
         .listener-control-bar {
@@ -789,13 +925,14 @@
             align-items: center;
             gap: 8px;
             font-size: 11.5px;
-            color: rgba(235, 242, 255, 0.82);
+            color: rgba(235, 242, 255, 0.88);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
         }
         .resync-pill-btn {
             padding: 6px 12px;
             border-radius: 999px;
-            border: 1px solid rgba(56, 189, 248, 0.45);
-            background: rgba(56, 189, 248, 0.18);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            background: rgba(56, 189, 248, 0.16);
             color: #e0f2fe;
             font-size: 11px;
             font-weight: 600;
@@ -805,11 +942,11 @@
             gap: 5px;
         }
 
-        /* Live Members Count + Everyone's Name */
+        /* Live Members Count + Names */
         .members-row {
-            margin-top: 11px;
-            padding-top: 9px;
-            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
             display: flex;
             align-items: center;
             gap: 8px;
@@ -817,7 +954,8 @@
         .members-tag {
             font-size: 10.5px;
             font-weight: 600;
-            color: rgba(226, 234, 252, 0.78);
+            color: rgba(235, 242, 255, 0.86);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
             white-space: nowrap;
             display: inline-flex;
             align-items: center;
@@ -839,7 +977,7 @@
             gap: 4px;
             padding: 3px 8px;
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.10);
+            background: rgba(255, 255, 255, 0.08);
             border: 1px solid rgba(255, 255, 255, 0.14);
             font-size: 10.5px;
             color: #f0f4ff;
@@ -847,17 +985,17 @@
             flex-shrink: 0;
         }
         .listener-chip.host {
-            background: rgba(124, 92, 255, 0.28);
-            border-color: rgba(167, 139, 250, 0.52);
+            background: rgba(124, 92, 255, 0.22);
+            border-color: rgba(167, 139, 250, 0.48);
         }
 
-        /* FRONT RIGHT: 100% TRANSPARENT TOP-TO-BOTTOM LIVE CHAT OVERLAY */
+        /* FRONT RIGHT: 100% TRANSPARENT TOP-TO-BOTTOM LIVE CHAT */
         .transparent-chat-overlay {
             position: absolute;
             top: 0;
             right: 0;
             bottom: 0;
-            width: 320px;
+            width: 315px;
             z-index: 12;
             background: transparent;
             border: none;
@@ -892,19 +1030,12 @@
             line-height: 1.4;
             word-wrap: break-word;
             text-align: right;
-            text-shadow:
-                0 2px 12px rgba(0, 0, 0, 0.98),
-                0 1px 4px rgba(0, 0, 0, 0.95);
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.98), 0 1px 4px rgba(0, 0, 0, 0.95);
             animation: msgRise 0.22s ease;
         }
         @keyframes msgRise {
             from { opacity: 0; transform: translateY(7px); }
             to { opacity: 1; transform: translateY(0); }
-        }
-        .chat-line.system {
-            font-size: 11px;
-            color: rgba(215, 226, 250, 0.85);
-            font-style: italic;
         }
         .msg-sender {
             display: block;
@@ -917,22 +1048,23 @@
         .chat-line.mine .msg-sender { color: #d8b4fe; }
         .msg-body { color: #ffffff; font-weight: 400; }
 
+        /* Transparent Light-Blur Chat Input Pill */
         .chat-input-form {
             flex-shrink: 0;
             pointer-events: auto;
             display: flex;
             align-items: center;
             gap: 6px;
-            background: rgba(8, 12, 24, 0.42);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 999px;
             padding: 4px 4px 4px 13px;
         }
         .chat-input-form:focus-within {
             border-color: rgba(124, 92, 255, 0.85);
-            background: rgba(8, 12, 24, 0.68);
+            background: rgba(10, 14, 28, 0.28);
         }
         .chat-input {
             flex: 1;
@@ -943,7 +1075,7 @@
             font-size: 12.5px;
             outline: none;
         }
-        .chat-input::placeholder { color: rgba(200, 212, 236, 0.76); }
+        .chat-input::placeholder { color: rgba(215, 224, 246, 0.78); }
         .chat-send-btn {
             width: 28px; height: 28px;
             border-radius: 50%;
@@ -957,28 +1089,17 @@
             flex-shrink: 0;
         }
 
-        /* Mobile/WebView-Safe Hidden Audio Engine */
-        #hiddenAudioEngine {
-            position: fixed;
-            bottom: 0; left: 0;
-            width: 240px; height: 200px;
-            opacity: 0.001;
-            pointer-events: none;
-            overflow: hidden;
-            z-index: -1;
-        }
-
         #toast {
             position: fixed;
-            top: 14px;
+            top: 56px;
             left: 50%;
-            transform: translateX(-50%) translateY(-20px);
+            transform: translateX(-50%) translateY(-16px);
             z-index: 95;
             padding: 8px 16px;
             border-radius: 999px;
-            background: rgba(10, 14, 28, 0.92);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            background: rgba(10, 14, 28, 0.48);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.20);
             color: #ffffff;
             font-size: 12px;
@@ -995,7 +1116,7 @@
 
         .footer-credit {
             position: fixed;
-            bottom: 9px;
+            bottom: 8px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 40;
@@ -1004,9 +1125,9 @@
             gap: 7px;
             font-size: 11.5px;
             font-weight: 500;
-            color: rgba(235, 240, 255, 0.82);
+            color: rgba(235, 240, 255, 0.84);
             white-space: nowrap;
-            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
         }
         .ig-badge {
             display: inline-flex;
@@ -1014,11 +1135,11 @@
             gap: 6px;
             padding: 4px 11px;
             border-radius: 999px;
-            background: rgba(12, 16, 30, 0.56);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.24);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.20);
             color: #ffffff;
             text-decoration: none;
             font-size: 11.5px;
@@ -1033,17 +1154,20 @@
             -webkit-text-fill-color: transparent;
         }
 
-        /* Mobile Single-Screen Fit: Full-Screen Thumbnail + Right Chat above Bottom Player HUD */
+        /* Mobile Layout: Locked 1:1 Left-to-Right Video + Single-Line Top Search Bar */
         @media (max-width: 760px) {
-            .app-shell { padding: 10px 10px 44px; }
+            .app-shell { padding: 8px 10px 42px; }
             .two-boxes { grid-template-columns: 1fr; gap: 12px; }
             .action-box { min-height: 175px; padding: 18px 16px; }
-            .room-top { flex-wrap: wrap; padding: 8px 10px; gap: 7px; }
-            .top-search-wrap { width: 100%; max-width: 220px; margin-left: auto; }
-            .room-stage {
-                gap: 8px;
-                justify-content: flex-end;
+            .video-square-wrap {
+                width: 100vw;
+                height: 100vw;
+                top: calc(var(--locked-vh) * 0.41);
             }
+            .room-top { padding: 6px 8px; gap: 5px; }
+            .code-badge { font-size: 11px; padding: 5px 8px; letter-spacing: 1px; }
+            .live-pill { font-size: 10.5px; padding: 5px 7px; }
+            .room-stage { gap: 8px; justify-content: flex-end; }
             .transparent-chat-overlay {
                 position: relative;
                 top: auto; right: auto; bottom: auto;
@@ -1056,7 +1180,7 @@
             .player-hud {
                 flex-shrink: 0;
                 max-width: 100%;
-                padding: 13px 14px 11px;
+                padding: 12px 13px 10px;
                 border-radius: 22px;
             }
             .track-title { font-size: 15px; }
@@ -1073,17 +1197,33 @@
         <div class="orb orb-3"></div>
     </div>
 
-    <!-- Full-Screen Crisp Song Thumbnail Layer -->
-    <div id="fullThumbLayer" class="fullscreen-thumb-layer">
-        <img id="fullThumbImg" class="fullscreen-thumb-img" alt="">
+    <!-- LAYER 1: Locked Full-Screen Blurred Live Video Backdrop -->
+    <div id="videoBgLayer" class="video-bg-layer">
+        <div id="fallbackBgArt"></div>
+        <div class="bg-video-cover">
+            <div id="ytBgSlot"></div>
+        </div>
     </div>
+
+    <!-- LAYER 2: Smooth Top-to-Bottom Progressive Blur Stack -->
+    <div id="progBlurStack" class="prog-blur-stack">
+        <div class="pb-layer pb-top-1"></div>
+        <div class="pb-layer pb-top-2"></div>
+        <div class="pb-layer pb-bot-1"></div>
+        <div class="pb-layer pb-bot-2"></div>
+    </div>
+
+    <!-- LAYER 3: Locked 1080p 1:1 Square Video (Stays Fixed Even When Keyboard Opens!) -->
+    <div id="videoSquareWrap" class="video-square-wrap">
+        <div id="squareYtInner" class="square-yt-inner">
+            <div id="ytMainSlot"></div>
+        </div>
+    </div>
+
     <div class="stage-scrim"></div>
-
     <div id="toast"></div>
-    <div id="hiddenAudioEngine"><div id="streamCore"></div></div>
-    <audio id="directAudio" playsinline preload="auto"></audio>
 
-    <div class="app-shell">
+    <div id="appShell" class="app-shell">
         <header id="topBar" class="top-bar glass hidden">
             <div class="brand-mini">
                 <div class="brand-icon"><i class="fas fa-headphones"></i></div>
@@ -1107,7 +1247,7 @@
                 <div class="auth-header">
                     <div class="auth-logo"><i class="fas fa-headphones-simple"></i></div>
                     <h1>Listen Together</h1>
-                    <p>Sync music in real time with friends.<br>Temporary session — nothing is saved.</p>
+                    <p>Watch and listen together in real time.<br>Temporary session — nothing is saved.</p>
                 </div>
 
                 <form id="nameForm">
@@ -1150,7 +1290,7 @@
                     <div>
                         <div class="box-icon create"><i class="fas fa-plus"></i></div>
                         <h3>Create Room</h3>
-                        <p>Become the room admin, pick songs, and sync playback with everyone.</p>
+                        <p>Become the room admin, pick songs, and sync playback live.</p>
                     </div>
                     <button id="createRoomBtn" class="btn btn-primary" type="button">
                         <i class="fas fa-wand-magic-sparkles"></i>
@@ -1162,7 +1302,7 @@
                     <div>
                         <div class="box-icon join"><i class="fas fa-door-open"></i></div>
                         <h3>Join Room</h3>
-                        <p>Enter a friend's room code to listen along and chat live.</p>
+                        <p>Enter a friend's room code to watch, listen, and chat live.</p>
                     </div>
                     <div class="join-form">
                         <input id="joinCodeInput" class="text-input no-icon code-input" type="text" maxlength="6" placeholder="ROOM CODE" autocomplete="off">
@@ -1175,26 +1315,25 @@
             </div>
         </section>
 
-        <!-- VIEW 3: FULL-SCREEN THUMBNAIL ROOM + TRANSPARENT RIGHT CHAT -->
+        <!-- VIEW 3: 1:1 VIDEO + PROGRESSIVE BLUR ROOM -->
         <section id="roomView" class="hidden">
             <div class="room-top glass">
                 <div class="room-left">
                     <div id="copyCodeBtn" class="code-badge" title="Copy Room Code">
                         <span id="roomCodeText">------</span>
-                        <i class="far fa-copy" style="font-size:11px;"></i>
+                        <i class="far fa-copy" style="font-size:10.5px;"></i>
                     </div>
-                    <div class="live-pill">
+                    <div class="live-pill" title="Live listeners">
                         <span id="syncDot" class="dot"></span>
-                        <span id="syncStatusText">Live</span>
-                    </div>
-                    <div class="live-pill" title="People in room">
-                        <i class="fas fa-users" style="font-size:10.5px;"></i>
+                        <i class="fas fa-users" style="font-size:10px;"></i>
                         <span id="memberCountTop">1</span>
                     </div>
-                    <button id="leaveRoomBtn" class="btn-leave" type="button">Leave</button>
+                    <button id="leaveRoomBtn" class="btn-leave" type="button" title="Leave Room">
+                        <i class="fas fa-right-from-bracket"></i>
+                    </button>
                 </div>
 
-                <!-- Compact Top-Right Search Bar with Live Suggestions (Admin Only) -->
+                <!-- Fixed Single-Line Search Bar (Admin Only, Suggestions ONLY when typing!) -->
                 <div id="searchWrap" class="top-search-wrap hidden">
                     <form id="searchForm" class="top-search-form">
                         <input id="searchInput" class="top-search-input" type="text" placeholder="Search song..." autocomplete="off">
@@ -1213,7 +1352,7 @@
 
             <div class="room-stage">
                 <div id="emptyStageHint" class="empty-stage-hint">
-                    <i class="fas fa-music"></i>
+                    <i class="fas fa-circle-play"></i>
                     <p id="emptyStageText">Search a song from the top right to start</p>
                 </div>
 
@@ -1224,33 +1363,36 @@
                     </div>
                     <form id="chatForm" class="chat-input-form">
                         <input id="chatInput" class="chat-input" type="text" maxlength="200" placeholder="Say something..." autocomplete="off">
-                        <button class="chat-send-btn" type="submit" title="Send">
+                        <button id="chatSendBtn" class="chat-send-btn" type="submit" title="Send">
                             <i class="fas fa-paper-plane"></i>
                         </button>
                     </form>
                 </aside>
 
-                <!-- BOTTOM TRANSLUCENT PLAYER HUD (FULL THUMBNAIL VISIBLE BEHIND!) -->
-                <div class="player-hud">
+                <!-- BOTTOM TRANSPARENT PLAYER HUD (Hides cleanly when typing in chat!) -->
+                <div id="playerHud" class="player-hud">
                     <div class="hud-top-row">
                         <div class="hud-meta">
                             <div id="trackTitle" class="track-title">No track playing</div>
                             <div id="trackSub" class="track-sub">Waiting for admin to play a song</div>
                         </div>
-                        <button id="moodPill" class="mood-pill" type="button" title="Mood Auto-Shuffle">
-                            <span id="eqBars" class="eq-bars">
-                                <span class="eq-bar"></span>
-                                <span class="eq-bar"></span>
-                                <span class="eq-bar"></span>
-                            </span>
-                            <i class="fas fa-shuffle" style="font-size:9.5px;"></i>
-                            <span id="moodText">Auto Vibe</span>
-                        </button>
+                        <div class="hud-badges">
+                            <span class="hd-tag">1080p</span>
+                            <button id="langPill" class="lang-pill" type="button" title="Auto-Shuffle Language">
+                                <span id="eqBars" class="eq-bars">
+                                    <span class="eq-bar"></span>
+                                    <span class="eq-bar"></span>
+                                    <span class="eq-bar"></span>
+                                </span>
+                                <i class="fas fa-shuffle" style="font-size:9.5px;"></i>
+                                <span id="langText">Auto Shuffle</span>
+                            </button>
+                        </div>
                     </div>
 
                     <button id="unlockBanner" class="hidden" type="button">
                         <i class="fas fa-volume-high"></i>
-                        <span>Tap to enable audio</span>
+                        <span>Tap to play & unmute</span>
                     </button>
 
                     <div class="progress-area">
@@ -1262,15 +1404,13 @@
                     </div>
 
                     <div class="hud-controls-row">
-                        <!-- Admin Controls -->
                         <div id="adminControls" class="controls-group hidden">
                             <button id="prevBtn" class="ctrl-btn" title="Previous"><i class="fas fa-backward-step"></i></button>
                             <button id="playPauseBtn" class="ctrl-btn play-main" title="Play / Pause"><i class="fas fa-play"></i></button>
-                            <button id="nextBtn" class="ctrl-btn" title="Next / Mood Shuffle"><i class="fas fa-forward-step"></i></button>
+                            <button id="nextBtn" class="ctrl-btn" title="Random Next"><i class="fas fa-forward-step"></i></button>
                             <button id="resyncBtn" class="ctrl-btn" title="Sync Everyone"><i class="fas fa-rotate"></i></button>
                         </div>
 
-                        <!-- Listener Controls -->
                         <div id="listenerControls" class="listener-control-bar hidden">
                             <span>Synced to admin</span>
                             <button id="listenerResyncBtn" class="resync-pill-btn" type="button">
@@ -1280,7 +1420,6 @@
                         </div>
                     </div>
 
-                    <!-- Live Members Count + Names -->
                     <div class="members-row">
                         <span class="members-tag">
                             <i class="fas fa-users"></i>
@@ -1293,7 +1432,6 @@
         </section>
     </div>
 
-    <!-- Bottom-Center Credit -->
     <footer class="footer-credit">
         <span>Coded by /</span>
         <a href="https://instagram.com/deadvishaal" target="_blank" rel="noopener noreferrer" class="ig-badge">
@@ -1302,12 +1440,7 @@
         </a>
     </footer>
 
-    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
-    <script>
-        if (typeof mqtt === 'undefined') {
-            document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"><\/script>');
-        }
-    </script>
+    <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js';document.head.appendChild(s);"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
 
     <script>
@@ -1315,7 +1448,7 @@
         const OPTIONAL_SEARCH_KEY = "";
 
         const RELAY_URL = 'wss://broker.emqx.io:8084/mqtt';
-        const TOPIC_PREFIX = 'vshlt/live2026/r/';
+        const TOPIC_PREFIX = 'vshlt/sq2026/r/';
 
         const MIRRORS = [
             { kind: 'piped', url: 'https://pipedapi.kavin.rocks' },
@@ -1328,7 +1461,49 @@
             { kind: 'inv',   url: 'https://invidious.jing.rocks' }
         ];
 
-        const MOOD_LIST = ['Auto', 'Sad', 'Chill', 'Romantic', 'Lofi', 'Hype'];
+        const HINDI_RANDOM_QUERIES = [
+            'Arijit Singh evergreen Hindi songs',
+            'Bollywood romantic hits Hindi song',
+            'Pritam best Hindi songs',
+            'Atif Aslam hit Hindi songs',
+            'Shreya Ghoshal best Bollywood songs',
+            'KK evergreen Hindi songs',
+            'Jubin Nautiyal latest Hindi songs',
+            'Anuv Jain Hindi indie songs',
+            'Darshan Raval Hindi hit songs',
+            'Mohit Chauhan Bollywood songs',
+            'Vishal Mishra Hindi songs',
+            'Armaan Malik romantic Hindi songs',
+            'Hindi lofi chill Bollywood songs',
+            'Emotional sad Hindi Bollywood songs',
+            '2000s Bollywood evergreen Hindi hits',
+            'Sachet Parampara Hindi songs',
+            'B Praak emotional Hindi songs',
+            'A R Rahman best Hindi songs'
+        ];
+
+        const ENGLISH_RANDOM_QUERIES = [
+            'The Weeknd popular English songs',
+            'Billie Eilish best English songs',
+            'Juice WRLD hit songs',
+            'Ed Sheeran best English songs',
+            'Post Malone popular songs',
+            'Lana Del Rey aesthetic English songs',
+            'Coldplay evergreen English songs',
+            'Bruno Mars best English songs',
+            'Arctic Monkeys popular songs',
+            'SZA chill English songs',
+            'Cigarettes After Sex songs',
+            'Justin Bieber hit English songs',
+            'Shawn Mendes English songs',
+            'Khalid chill English songs',
+            'Charlie Puth best English songs',
+            'Imagine Dragons popular songs',
+            'Maroon 5 hit English songs',
+            'Taylor Swift popular English songs'
+        ];
+
+        const LANG_MODES = ['Auto', 'Hindi', 'English'];
 
         // 100% Temporary In-Memory State (Zero Storage)
         let currentUser = null;
@@ -1340,11 +1515,11 @@
         let roomMembers = [];
         let seenMsgIds = new Set();
 
-        // Mood Auto-Shuffle Memory
-        let selectedMoodMode = 'Auto';
-        let activeMoodLabel = 'Auto Vibe';
-        let playedKeys = new Set();
-        let relatedPool = [];
+        let selectedLangMode = 'Auto';
+        let currentLangLabel = 'Auto Shuffle';
+        let playedIds = new Set();
+        let lastSearchIds = new Set();
+        let lastRandomQuery = '';
         let isShufflingNext = false;
 
         let heartbeatTimer = null;
@@ -1353,32 +1528,34 @@
         let uiTimer = null;
         let isSeeking = false;
 
-        // Live Search Suggestion Debounce State
         let suggestTimer = null;
         let suggestSeq = 0;
 
-        // Audio Engines (Direct Ad-Free FIRST -> Silent Fallback)
-        let activeEngine = 'none';
-        let streamCore = null;
-        let coreReady = false;
-        let loadedStreamKey = null;
-        let loadToken = 0;
+        // Dual Synced Video Players
+        let mainPlayer = null;
+        let mainReady = false;
+        let bgPlayer = null;
+        let bgReady = false;
+        let loadedVideoId = null;
         let pendingState = null;
         let autoplayCheckTimer = null;
-        let audioUnlocked = false;
 
         let roomState = {
             queue: [],
             trackIndex: -1,
             isPlaying: false,
             currentTime: 0,
-            mood: 'Auto Vibe',
+            langLabel: 'Auto Shuffle',
             updatedAt: Date.now()
         };
 
         // --- DOM ---
-        const fullThumbLayer = document.getElementById('fullThumbLayer');
-        const fullThumbImg = document.getElementById('fullThumbImg');
+        const appShell = document.getElementById('appShell');
+        const videoBgLayer = document.getElementById('videoBgLayer');
+        const fallbackBgArt = document.getElementById('fallbackBgArt');
+        const progBlurStack = document.getElementById('progBlurStack');
+        const videoSquareWrap = document.getElementById('videoSquareWrap');
+        const squareYtInner = document.getElementById('squareYtInner');
         const emptyStageHint = document.getElementById('emptyStageHint');
         const emptyStageText = document.getElementById('emptyStageText');
 
@@ -1403,7 +1580,6 @@
         const copyCodeBtn = document.getElementById('copyCodeBtn');
         const roomCodeText = document.getElementById('roomCodeText');
         const syncDot = document.getElementById('syncDot');
-        const syncStatusText = document.getElementById('syncStatusText');
         const memberCountTop = document.getElementById('memberCountTop');
         const memberCountLabel = document.getElementById('memberCountLabel');
         const leaveRoomBtn = document.getElementById('leaveRoomBtn');
@@ -1415,8 +1591,8 @@
         const searchDropdown = document.getElementById('searchDropdown');
         const listenerRolePill = document.getElementById('listenerRolePill');
 
-        const moodPill = document.getElementById('moodPill');
-        const moodText = document.getElementById('moodText');
+        const langPill = document.getElementById('langPill');
+        const langText = document.getElementById('langText');
         const eqBars = document.getElementById('eqBars');
         const trackTitle = document.getElementById('trackTitle');
         const trackSub = document.getElementById('trackSub');
@@ -1437,8 +1613,81 @@
         const chatStream = document.getElementById('chatStream');
         const chatForm = document.getElementById('chatForm');
         const chatInput = document.getElementById('chatInput');
-        const directAudio = document.getElementById('directAudio');
+        const chatSendBtn = document.getElementById('chatSendBtn');
         const toastEl = document.getElementById('toast');
+
+        // --- LOCK VIDEO VIEWPORT HEIGHT SO KEYBOARD NEVER PUSHES VIDEO UPWARD ---
+        let lockedWidth = window.innerWidth;
+        let lockedHeight = window.innerHeight;
+
+        function applyLockedVideoDimensions() {
+            document.documentElement.style.setProperty('--locked-vh', lockedHeight + 'px');
+            const squareSize = lockedWidth <= 760 ? lockedWidth : Math.min(lockedWidth, lockedHeight);
+            const scale = squareSize / 830;
+            squareYtInner.style.transform = 'translate(-50%, -50%) scale(' + scale.toFixed(4) + ')';
+        }
+        applyLockedVideoDimensions();
+
+        // Only update locked dimensions on actual orientation/width change (NEVER on keyboard open!)
+        window.addEventListener('resize', () => {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            if (Math.abs(w - lockedWidth) > 20 || h > lockedHeight) {
+                lockedWidth = w;
+                lockedHeight = h;
+                applyLockedVideoDimensions();
+            }
+        });
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                lockedWidth = window.innerWidth;
+                lockedHeight = window.innerHeight;
+                applyLockedVideoDimensions();
+            }, 300);
+        });
+
+        // --- KEYBOARD HANDLER: HIDE PLAYER HUD WHEN CHATTING & KEEP CHAT ABOVE KEYBOARD ---
+        function setChatTypingMode(active) {
+            document.body.classList.toggle('chat-typing', active);
+            if (active) {
+                setTimeout(() => {
+                    chatStream.scrollTop = chatStream.scrollHeight;
+                }, 60);
+            }
+        }
+
+        chatInput.addEventListener('focus', () => {
+            setChatTypingMode(true);
+        });
+
+        chatInput.addEventListener('blur', () => {
+            setChatTypingMode(false);
+        });
+
+        // Keep focus & prevent HUD jump when tapping Send button
+        chatSendBtn.addEventListener('mousedown', (e) => e.preventDefault());
+        chatSendBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+        }, { passive: false });
+
+        // Sync appShell height cleanly with mobile keyboard using visualViewport
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => {
+                const vvH = window.visualViewport.height;
+                appShell.style.height = vvH + 'px';
+                const keyboardOpen = vvH < lockedHeight * 0.80;
+                if (keyboardOpen && document.activeElement === chatInput) {
+                    setChatTypingMode(true);
+                    window.scrollTo(0, 0);
+                } else if (!keyboardOpen && document.activeElement !== chatInput) {
+                    setChatTypingMode(false);
+                }
+            });
+            window.visualViewport.addEventListener('scroll', () => {
+                if (window.scrollY !== 0) window.scrollTo(0, 0);
+            });
+        }
 
         // --- WEBVIEW-SAFE FIRST-SUCCESS PROMISE ---
         function firstSuccess(promises) {
@@ -1457,27 +1706,13 @@
             });
         }
 
-        // --- INSTANT AUDIO UNLOCK ON FIRST TAP ---
-        const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-        function primeAudioOnGesture() {
-            if (audioUnlocked) return;
-            audioUnlocked = true;
-            try {
-                if (!directAudio.src) {
-                    directAudio.src = SILENT_WAV;
-                    const p = directAudio.play();
-                    if (p && p.then) p.then(() => directAudio.pause()).catch(() => {});
-                }
-            } catch {}
-        }
-
         // --- HELPERS ---
         let toastTimer = null;
         function showToast(msg) {
             toastEl.textContent = msg;
             toastEl.classList.add('show');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2700);
+            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
         }
 
         function escapeHtml(str) {
@@ -1500,8 +1735,9 @@
             return code;
         }
 
-        function extractStreamKey(input) {
+        function extractVideoId(input) {
             const t = (input || '').trim();
+            if (/^[a-zA-Z0-9_-]{11}$/.test(t)) return t;
             const m = t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
             return (m && m[1]) ? m[1] : null;
         }
@@ -1523,7 +1759,7 @@
                 .trim();
         }
 
-        async function fetchWithTimeout(url, ms = 4200) {
+        async function fetchJsonTimeout(url, ms = 4200) {
             const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
             const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, ms);
             try {
@@ -1535,333 +1771,218 @@
             }
         }
 
-        // --- FULL-SCREEN HD THUMBNAIL LOADER (MAXRES FIRST -> AUTO CROP HQ FALLBACK) ---
-        let lastThumbKey = '';
-        function setFullScreenThumbnail(streamKey, fallbackCover) {
-            if (!streamKey) {
-                lastThumbKey = '';
-                fullThumbLayer.classList.remove('active');
-                emptyStageHint.classList.remove('hidden');
-                return;
-            }
-            if (lastThumbKey === streamKey) return;
-            lastThumbKey = streamKey;
-            emptyStageHint.classList.add('hidden');
-
-            if (/^[a-zA-Z0-9_-]{11}$/.test(streamKey)) {
-                const hiUrl = `https://i.ytimg.com/vi/${streamKey}/maxresdefault.jpg`;
-                const hqUrl = `https://i.ytimg.com/vi/${streamKey}/hqdefault.jpg`;
-                const probe = new Image();
-                probe.onload = () => {
-                    if (lastThumbKey !== streamKey) return;
-                    if (probe.naturalWidth > 200) {
-                        fullThumbImg.classList.remove('crop-bars');
-                        fullThumbImg.src = hiUrl;
-                    } else {
-                        fullThumbImg.classList.add('crop-bars');
-                        fullThumbImg.src = hqUrl;
-                    }
-                    fullThumbLayer.classList.add('active');
-                };
-                probe.onerror = () => {
-                    if (lastThumbKey !== streamKey) return;
-                    fullThumbImg.classList.add('crop-bars');
-                    fullThumbImg.src = hqUrl;
-                    fullThumbLayer.classList.add('active');
-                };
-                probe.src = hiUrl;
-            } else if (fallbackCover) {
-                fullThumbImg.classList.remove('crop-bars');
-                fullThumbImg.src = fallbackCover;
-                fullThumbLayer.classList.add('active');
-            }
-        }
-
-        // --- MOOD DETECTOR & AUTO-SHUFFLE ENGINE ---
-        function detectMoodFromTrack(track) {
-            if (selectedMoodMode !== 'Auto') return selectedMoodMode;
-            const hay = ((track?.title || '') + ' ' + (track?.artist || '')).toLowerCase();
-            if (/lofi|lo-fi|slowed|reverb|ambient|unplugged|acoustic|midnight|rain/.test(hay)) return 'Lofi';
-            if (/sad|heartbreak|broken|alone|dard|judai|bewafa|bhula|tanha|yaad|cry|lonely|alvida|juice wrld|xxxtentacion|hurt|pain/.test(hay)) return 'Sad';
-            if (/love|pyar|ishq|mohabbat|romantic|dil|dular|sanam|jaan|tum hi|tere|mere|saath|forever|soulmate/.test(hay)) return 'Romantic';
-            if (/phonk|remix|dj|party|bass|trap|hip hop|rap|drill|club|workout|hype|hard|sigma|uzi/.test(hay)) return 'Hype';
-            if (/chill|vibe|dream|soft|breeze|sunset|night/.test(hay)) return 'Chill';
-            return 'Chill';
-        }
-
-        function shuffleArray(arr) {
-            const copy = arr.slice();
-            for (let i = copy.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy;
-        }
-
-        async function playNextMoodShuffle() {
-            if (!isHost || isShufflingNext) return;
-            isShufflingNext = true;
-
+        async function fetchTextTimeout(url, ms = 5500) {
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, ms);
             try {
-                const currentTrack = roomState.queue[roomState.trackIndex];
-                const mood = detectMoodFromTrack(currentTrack);
-                activeMoodLabel = mood + ' Vibe';
-                roomState.mood = activeMoodLabel;
-
-                // 1. Check unplayed tracks in room queue first (shuffled)
-                const unplayedInQueue = [];
-                roomState.queue.forEach((t, idx) => {
-                    if (idx !== roomState.trackIndex && !playedKeys.has(t.streamKey)) {
-                        unplayedInQueue.push(idx);
-                    }
-                });
-                if (unplayedInQueue.length > 0) {
-                    const pickIdx = unplayedInQueue[Math.floor(Math.random() * unplayedInQueue.length)];
-                    roomState.trackIndex = pickIdx;
-                    roomState.currentTime = 0;
-                    roomState.isPlaying = true;
-                    roomState.updatedAt = Date.now();
-                    applyRoomStateToPlayer(roomState, true);
-                    broadcastHostState(true);
-                    return;
-                }
-
-                // 2. Pick from shuffled related tracks matching the current song
-                const freshRelated = shuffleArray(relatedPool.filter((t) => t.streamKey && !playedKeys.has(t.streamKey)));
-                if (freshRelated.length > 0) {
-                    const chosen = freshRelated[0];
-                    relatedPool = relatedPool.filter((t) => t.streamKey !== chosen.streamKey);
-                    pushAutoShuffledTrack(chosen, mood);
-                    return;
-                }
-
-                // 3. Search fresh mood-matched songs automatically
-                const artistHint = currentTrack && currentTrack.artist && currentTrack.artist !== 'Unknown Artist' && currentTrack.artist !== 'Live Stream'
-                    ? currentTrack.artist
-                    : '';
-                const moodQueryMap = {
-                    Sad: (artistHint ? artistHint + ' sad emotional' : 'sad emotional heartbreak') + ' song',
-                    Lofi: (artistHint ? artistHint + ' slowed reverb lofi' : 'chill lofi slowed reverb') + ' song',
-                    Romantic: (artistHint ? artistHint + ' romantic love' : 'romantic love aesthetic') + ' song',
-                    Hype: (artistHint ? artistHint + ' remix hype' : 'hype bass remix') + ' song',
-                    Chill: (artistHint ? artistHint + ' chill aesthetic' : 'chill late night vibe') + ' song'
-                };
-                const q = moodQueryMap[mood] || 'chill aesthetic song';
-                showToast('Finding next ' + mood + ' track...');
-
-                const found = await searchTracksOnline(q);
-                const freshFound = shuffleArray(found.filter((t) => t.streamKey && !playedKeys.has(t.streamKey)));
-                if (freshFound.length > 0) {
-                    relatedPool = relatedPool.concat(freshFound.slice(1, 7));
-                    pushAutoShuffledTrack(freshFound[0], mood);
-                } else if (roomState.queue.length > 1) {
-                    // Reset played set if everything was exhausted and shuffle existing queue
-                    playedKeys.clear();
-                    const nextIdx = (roomState.trackIndex + 1) % roomState.queue.length;
-                    roomState.trackIndex = nextIdx;
-                    roomState.currentTime = 0;
-                    roomState.isPlaying = true;
-                    roomState.updatedAt = Date.now();
-                    applyRoomStateToPlayer(roomState, true);
-                    broadcastHostState(true);
-                }
+                const res = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return await res.text();
             } finally {
-                isShufflingNext = false;
+                clearTimeout(timer);
             }
         }
 
-        function pushAutoShuffledTrack(item, mood) {
-            const songObj = {
-                id: 'trk-' + Date.now() + '-' + Math.floor(Math.random() * 999),
-                streamKey: item.streamKey,
-                directUrl: item.directUrl || '',
-                title: item.title,
-                artist: item.artist,
-                cover: item.cover
-            };
-            roomState.mood = mood + ' Vibe';
-            handleAdminAction({ action: 'ADD_SONG', song: songObj, playNow: true });
-            const sysMsg = {
-                id: 'shuf-' + Date.now(),
-                system: true,
-                text: 'Auto-shuffled (' + mood + ' mood): ' + item.title
-            };
-            appendChatLine(sysMsg);
-            publishRelay({ type: 'CHAT', msg: sysMsg });
+        // --- LANGUAGE DETECTOR (HINDI vs ENGLISH) ---
+        function detectTrackLanguage(track) {
+            if (selectedLangMode !== 'Auto') return selectedLangMode;
+            const text = ((track?.title || '') + ' ' + (track?.artist || '')).trim();
+            if (/[\u0900-\u097F]/.test(text)) return 'Hindi';
+
+            const low = text.toLowerCase();
+            const hindiPattern = /\b(hindi|bollywood|punjabi|arijit|shreya|atif|jubin|darshan|pritam|rahman|sonu nigam|mohit chauhan|badshah|honey singh|diljit|ap dhillon|anuv jain|prateek kuhad|sachet|parampara|b praak|tanishk|vishal mishra|armaan malik|neha kakkar|tulsi kumar|alka yagnik|udit narayan|kumar sanu|t-series|tseries|zee music|sony music india|yrf|tips|saregama|desi melodies|pyar|pyaar|ishq|mohabbat|dil|tere|mere|tera|mera|tum|tumhi|zindagi|khuda|yaad|dard|jaan|sanam|sajna|mahiya|bewafa|bhula|diya|kesariya|apna|bana|raatan|lambiyan|heeriye|chaleya|satranga|husn|sahiba|ranjha|khairiyat|channa|mereya|kabira|raabta|shayad|baarish|naina|maahi|saiyan|akhiyan|duniya|sapne|lamhe|aashiqui|tu|main|hum|hai|hoon|nahi|kya|kabhi|phir|bhi|saath|bina|o maahi|ve kamleya|pehla|pehle|tu hai kahan|jo tum mere ho|khamoshiyan|hamari|adhuri|kahani|kal ho|gerua|ae dil|muskurane|tujh mein|rab|sun raha)\b/i;
+
+            return hindiPattern.test(low) ? 'Hindi' : 'English';
         }
 
-        // --- DIRECT AD-FREE AUDIO + RELATED TRACKS RESOLVER ---
-        async function resolveDirectAudioAndRelated(streamKey) {
-            const batch = MIRRORS.slice(0, 6);
-            const tasks = batch.map(async (m) => {
-                if (m.kind === 'piped') {
-                    const data = await fetchWithTimeout(`${m.url}/streams/${streamKey}`, 2500);
-                    if (!data || !Array.isArray(data.audioStreams) || !data.audioStreams.length) throw new Error('no streams');
-                    const sorted = data.audioStreams
-                        .filter((s) => s.url)
-                        .sort((a, b) => {
-                            const aMp4 = /mp4|m4a/i.test(a.mimeType || '') ? 1 : 0;
-                            const bMp4 = /mp4|m4a/i.test(b.mimeType || '') ? 1 : 0;
-                            if (bMp4 !== aMp4) return bMp4 - aMp4;
-                            return (b.bitrate || 0) - (a.bitrate || 0);
-                        });
-                    if (!sorted.length) throw new Error('empty');
-
-                    const rel = [];
-                    if (Array.isArray(data.relatedStreams)) {
-                        for (const r of data.relatedStreams) {
-                            const rk = extractStreamKey(r.url || '');
-                            if (!rk || (r.duration && (r.duration < 60 || r.duration > 600))) continue;
-                            rel.push({
-                                streamKey: rk,
-                                title: cleanTrackTitle(r.title),
-                                artist: cleanArtistName(r.uploaderName),
-                                cover: `https://i.ytimg.com/vi/${rk}/hqdefault.jpg`
-                            });
-                            if (rel.length >= 8) break;
-                        }
-                    }
-                    return { audioUrl: sorted[0].url, related: rel };
-                } else {
-                    const data = await fetchWithTimeout(`${m.url}/api/v1/videos/${streamKey}`, 2500);
-                    if (!data || !Array.isArray(data.adaptiveFormats)) throw new Error('no formats');
-                    const audioFormats = data.adaptiveFormats
-                        .filter((f) => f.url && /^audio\//i.test(f.type || ''))
-                        .sort((a, b) => (/mp4|m4a/i.test(b.type) ? 1 : 0) - (/mp4|m4a/i.test(a.type) ? 1 : 0));
-                    if (!audioFormats.length) throw new Error('empty');
-
-                    const rel = [];
-                    if (Array.isArray(data.recommendedVideos)) {
-                        for (const r of data.recommendedVideos) {
-                            if (!r.videoId || r.videoId.length !== 11) continue;
-                            if (r.lengthSeconds && (r.lengthSeconds < 60 || r.lengthSeconds > 600)) continue;
-                            rel.push({
-                                streamKey: r.videoId,
-                                title: cleanTrackTitle(r.title),
-                                artist: cleanArtistName(r.author),
-                                cover: `https://i.ytimg.com/vi/${r.videoId}/hqdefault.jpg`
-                            });
-                            if (rel.length >= 8) break;
-                        }
-                    }
-                    return { audioUrl: audioFormats[0].url, related: rel };
-                }
-            });
+        // --- FORCE DISABLE CAPTIONS & LOCK 1080p HD QUALITY ---
+        function disablePlayerCaptions(player) {
+            if (!player) return;
+            try { player.unloadModule('captions'); } catch {}
+            try { player.unloadModule('cc'); } catch {}
             try {
-                return await firstSuccess(tasks);
-            } catch {
-                return null;
-            }
+                if (typeof player.setOption === 'function') {
+                    player.setOption('captions', 'track', {});
+                    player.setOption('cc', 'track', {});
+                    player.setOption('captions', 'reload', false);
+                }
+            } catch {}
         }
 
-        // --- HIDDEN FALLBACK STREAM CORE ---
-        window.onYouTubeIframeAPIReady = function () {
-            const vars = {
-                autoplay: 0, controls: 0, disablekb: 1, fs: 0,
-                modestbranding: 1, playsinline: 1, rel: 0
+        function enforceMain1080AndClean(player) {
+            if (!player) return;
+            disablePlayerCaptions(player);
+            try {
+                if (typeof player.setPlaybackQualityRange === 'function') {
+                    player.setPlaybackQualityRange('hd1080', 'hd1080');
+                }
+            } catch {}
+            try {
+                if (typeof player.setPlaybackQuality === 'function') {
+                    player.setPlaybackQuality('hd1080');
+                }
+            } catch {}
+        }
+
+        // --- YOUTUBE DUAL CANVAS ENGINE ---
+        function initVideoPlayers() {
+            if (typeof YT === 'undefined' || !YT.Player) return;
+
+            const baseVars = {
+                autoplay: 1,
+                controls: 0,
+                disablekb: 1,
+                fs: 0,
+                iv_load_policy: 3,
+                cc_load_policy: 0,
+                modestbranding: 1,
+                playsinline: 1,
+                rel: 0
             };
             if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-                vars.origin = window.location.origin;
+                baseVars.origin = window.location.origin;
             }
-            streamCore = new YT.Player('streamCore', {
-                height: '200',
-                width: '240',
-                playerVars: vars,
-                events: {
-                    onReady: () => {
-                        coreReady = true;
-                        if (pendingState) {
-                            const st = pendingState;
-                            pendingState = null;
-                            applyRoomStateToPlayer(st, true);
-                        }
-                    },
-                    onStateChange: (e) => {
-                        if (activeEngine === 'fallback') {
-                            if (e.data === YT.PlayerState.PLAYING) unlockBanner.classList.add('hidden');
-                            if (e.data === YT.PlayerState.ENDED && isHost) playNextMoodShuffle();
-                        }
-                    },
-                    onError: (e) => {
-                        if (activeEngine === 'fallback') {
+
+            if (!mainPlayer) {
+                mainPlayer = new YT.Player('ytMainSlot', {
+                    width: '1920',
+                    height: '1080',
+                    playerVars: Object.assign({}, baseVars, { vq: 'hd1080' }),
+                    events: {
+                        onReady: () => {
+                            mainReady = true;
+                            applyLockedVideoDimensions();
+                            enforceMain1080AndClean(mainPlayer);
+                            if (pendingState) {
+                                const st = pendingState;
+                                pendingState = null;
+                                applyRoomStateToPlayer(st, true);
+                            }
+                        },
+                        onApiChange: () => enforceMain1080AndClean(mainPlayer),
+                        onStateChange: (e) => {
+                            if (e.data === YT.PlayerState.BUFFERING || e.data === YT.PlayerState.PLAYING) {
+                                enforceMain1080AndClean(mainPlayer);
+                            }
+                            if (e.data === YT.PlayerState.PLAYING) {
+                                unlockBanner.classList.add('hidden');
+                                showVideoCanvasLayers(true);
+                                syncBgPlayerToMain(false);
+                            } else if (e.data === YT.PlayerState.PAUSED) {
+                                if (bgPlayer && bgReady) {
+                                    try { bgPlayer.pauseVideo(); } catch {}
+                                }
+                            } else if (e.data === YT.PlayerState.ENDED && isHost) {
+                                playRandomLanguageShuffle();
+                            }
+                        },
+                        onError: (e) => {
                             if (isHost) {
-                                showToast('Skipping restricted track...');
-                                playNextMoodShuffle();
+                                showToast('Skipping restricted video...');
+                                playRandomLanguageShuffle();
                             } else {
-                                showToast('Track unavailable (Code ' + e.data + ')');
+                                showToast('Video unavailable (Code ' + e.data + ')');
                             }
                         }
                     }
-                }
-            });
-        };
-
-        directAudio.addEventListener('ended', () => {
-            if (activeEngine === 'direct' && isHost) playNextMoodShuffle();
-        });
-
-        directAudio.addEventListener('error', () => {
-            if (activeEngine === 'direct' && loadedStreamKey) {
-                switchToFallbackEngine(loadedStreamKey, roomState);
+                });
             }
-        });
+
+            if (!bgPlayer) {
+                bgPlayer = new YT.Player('ytBgSlot', {
+                    width: '480',
+                    height: '270',
+                    playerVars: Object.assign({}, baseVars, { mute: 1, vq: 'small' }),
+                    events: {
+                        onReady: () => {
+                            bgReady = true;
+                            try { bgPlayer.mute(); } catch {}
+                            disablePlayerCaptions(bgPlayer);
+                            if (loadedVideoId && roomState.trackIndex >= 0) {
+                                syncBgPlayerToMain(true);
+                            }
+                        },
+                        onApiChange: () => disablePlayerCaptions(bgPlayer),
+                        onStateChange: (e) => {
+                            if (e.data === YT.PlayerState.PLAYING) {
+                                disablePlayerCaptions(bgPlayer);
+                                try {
+                                    bgPlayer.mute();
+                                    if (typeof bgPlayer.setPlaybackQuality === 'function') bgPlayer.setPlaybackQuality('small');
+                                } catch {}
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        window.onYouTubeIframeAPIReady = initVideoPlayers;
+        if (typeof YT !== 'undefined' && YT.Player) initVideoPlayers();
+
+        function showVideoCanvasLayers(show) {
+            videoBgLayer.classList.toggle('active', show);
+            progBlurStack.classList.toggle('active', show);
+            videoSquareWrap.classList.toggle('active', show);
+            emptyStageHint.classList.toggle('hidden', show);
+            if (show) applyLockedVideoDimensions();
+        }
+
+        function syncBgPlayerToMain(forceLoad) {
+            if (!bgPlayer || !bgReady || !loadedVideoId) return;
+            try {
+                bgPlayer.mute();
+                disablePlayerCaptions(bgPlayer);
+                const targetT = getCurrentPlaybackTime() || getLiveTargetTime(roomState);
+                if (forceLoad) {
+                    if (roomState.isPlaying) {
+                        bgPlayer.loadVideoById({ videoId: loadedVideoId, startSeconds: targetT, suggestedQuality: 'small' });
+                        bgPlayer.mute();
+                        bgPlayer.playVideo();
+                    } else {
+                        bgPlayer.cueVideoById({ videoId: loadedVideoId, startSeconds: targetT, suggestedQuality: 'small' });
+                    }
+                } else {
+                    const bgT = bgPlayer.getCurrentTime ? (bgPlayer.getCurrentTime() || 0) : 0;
+                    if (Math.abs(bgT - targetT) > 1.2) bgPlayer.seekTo(targetT, true);
+                    if (roomState.isPlaying) {
+                        bgPlayer.mute();
+                        bgPlayer.playVideo();
+                    } else {
+                        bgPlayer.pauseVideo();
+                    }
+                }
+            } catch {}
+        }
 
         function getCurrentPlaybackTime() {
-            if (activeEngine === 'direct') return directAudio.currentTime || 0;
-            if (activeEngine === 'fallback' && streamCore && coreReady && typeof streamCore.getCurrentTime === 'function') {
-                return streamCore.getCurrentTime() || 0;
+            if (mainPlayer && mainReady && typeof mainPlayer.getCurrentTime === 'function') {
+                return mainPlayer.getCurrentTime() || 0;
             }
             return 0;
         }
 
         function getCurrentDuration() {
-            if (activeEngine === 'direct') return isFinite(directAudio.duration) ? directAudio.duration : 0;
-            if (activeEngine === 'fallback' && streamCore && coreReady && typeof streamCore.getDuration === 'function') {
-                return streamCore.getDuration() || 0;
+            if (mainPlayer && mainReady && typeof mainPlayer.getDuration === 'function') {
+                return mainPlayer.getDuration() || 0;
             }
             return 0;
         }
 
-        function stopAllEngines() {
+        function stopVideoPlayers() {
             clearTimeout(autoplayCheckTimer);
-            activeEngine = 'none';
-            directAudio.pause();
-            directAudio.removeAttribute('src');
-            try { directAudio.load(); } catch {}
-            if (streamCore && coreReady && typeof streamCore.stopVideo === 'function') {
-                try { streamCore.stopVideo(); } catch {}
+            showVideoCanvasLayers(false);
+            if (mainPlayer && mainReady && typeof mainPlayer.stopVideo === 'function') {
+                try { mainPlayer.stopVideo(); } catch {}
+            }
+            if (bgPlayer && bgReady && typeof bgPlayer.stopVideo === 'function') {
+                try { bgPlayer.stopVideo(); } catch {}
             }
         }
 
         function getLiveTargetTime(state) {
             const elapsed = state.isPlaying ? Math.max(0, (Date.now() - state.updatedAt) / 1000) : 0;
             return Math.max(0, state.currentTime + elapsed);
-        }
-
-        function switchToFallbackEngine(streamKey, state) {
-            directAudio.pause();
-            activeEngine = 'fallback';
-            const targetTime = getLiveTargetTime(state);
-
-            if (!streamCore || !coreReady) {
-                pendingState = state;
-                return;
-            }
-            if (state.isPlaying) {
-                streamCore.loadVideoById({ videoId: streamKey, startSeconds: targetTime });
-                try { streamCore.unMute(); streamCore.setVolume(100); streamCore.playVideo(); } catch {}
-            } else {
-                streamCore.cueVideoById({ videoId: streamKey, startSeconds: targetTime });
-            }
-            scheduleAutoplayCheck(state);
-        }
-
-        function tryPlayDirectAudio() {
-            const p = directAudio.play();
-            if (p && typeof p.then === 'function') {
-                p.then(() => unlockBanner.classList.add('hidden'))
-                 .catch(() => unlockBanner.classList.remove('hidden'));
-            }
         }
 
         function scheduleAutoplayCheck(state) {
@@ -1871,73 +1992,21 @@
                 return;
             }
             autoplayCheckTimer = setTimeout(() => {
-                if (!roomState.isPlaying) return;
-                if (activeEngine === 'direct' && directAudio.paused) {
+                if (!roomState.isPlaying || !mainPlayer || !mainReady) return;
+                const st = mainPlayer.getPlayerState();
+                const muted = typeof mainPlayer.isMuted === 'function' && mainPlayer.isMuted();
+                if (muted || (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING)) {
                     unlockBanner.classList.remove('hidden');
-                } else if (activeEngine === 'fallback' && streamCore && coreReady) {
-                    const st = streamCore.getPlayerState();
-                    if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING) {
-                        unlockBanner.classList.remove('hidden');
-                    }
                 }
-            }, 1300);
-        }
-
-        async function loadTrackSmart(track) {
-            const myToken = ++loadToken;
-            loadedStreamKey = track.streamKey;
-            playedKeys.add(track.streamKey);
-
-            directAudio.pause();
-            if (streamCore && coreReady && typeof streamCore.pauseVideo === 'function') {
-                try { streamCore.pauseVideo(); } catch {}
-            }
-
-            if (track.directUrl) {
-                activeEngine = 'direct';
-                directAudio.src = track.directUrl;
-                directAudio.onloadedmetadata = () => {
-                    if (myToken !== loadToken) return;
-                    const t = getLiveTargetTime(roomState);
-                    if (isFinite(t)) directAudio.currentTime = Math.min(t, directAudio.duration || t);
-                    if (roomState.isPlaying) tryPlayDirectAudio();
-                };
-                directAudio.load();
-                scheduleAutoplayCheck(roomState);
-                return;
-            }
-
-            const resolved = await resolveDirectAudioAndRelated(track.streamKey);
-            if (myToken !== loadToken) return;
-
-            if (resolved && resolved.related && resolved.related.length) {
-                relatedPool = resolved.related.concat(relatedPool).slice(0, 18);
-            }
-
-            if (resolved && resolved.audioUrl) {
-                activeEngine = 'direct';
-                directAudio.src = resolved.audioUrl;
-                directAudio.onloadedmetadata = () => {
-                    if (myToken !== loadToken) return;
-                    const t = getLiveTargetTime(roomState);
-                    if (isFinite(t)) directAudio.currentTime = Math.min(t, directAudio.duration || t);
-                    if (roomState.isPlaying) tryPlayDirectAudio();
-                };
-                directAudio.load();
-                scheduleAutoplayCheck(roomState);
-            } else {
-                switchToFallbackEngine(track.streamKey, roomState);
-            }
+            }, 1500);
         }
 
         function applyRoomStateToPlayer(state, forceSeek = false) {
-            moodText.textContent = state.mood || activeMoodLabel;
+            langText.textContent = state.langLabel || currentLangLabel;
 
             if (!state.queue.length || state.trackIndex < 0 || !state.queue[state.trackIndex]) {
-                loadedStreamKey = null;
-                loadToken++;
-                stopAllEngines();
-                setFullScreenThumbnail('', '');
+                loadedVideoId = null;
+                stopVideoPlayers();
                 trackTitle.textContent = 'No track playing';
                 trackSub.textContent = isHost
                     ? 'Search a song from the top right'
@@ -1954,61 +2023,146 @@
             const track = state.queue[state.trackIndex];
             const targetTime = getLiveTargetTime(state);
 
+            if (track.cover) {
+                fallbackBgArt.style.backgroundImage = `url("${track.cover}")`;
+            }
+            showVideoCanvasLayers(true);
+
             trackTitle.textContent = track.title;
-            trackSub.textContent = track.artist + (state.isPlaying ? ' • Synced' : ' • Paused');
+            trackSub.textContent = track.artist + (state.isPlaying ? ' • Live Sync' : ' • Paused');
             eqBars.classList.toggle('playing', state.isPlaying);
             playPauseBtn.innerHTML = state.isPlaying
                 ? '<i class="fas fa-pause"></i>'
                 : '<i class="fas fa-play"></i>';
 
-            // Full-Screen Crisp Thumbnail!
-            setFullScreenThumbnail(track.streamKey, track.cover);
-
-            if (loadedStreamKey !== track.streamKey) {
-                loadTrackSmart(track);
+            if (!mainPlayer || !mainReady) {
+                pendingState = state;
+                initVideoPlayers();
                 return;
             }
 
-            if (activeEngine === 'direct') {
-                const localT = directAudio.currentTime || 0;
-                if ((forceSeek || Math.abs(localT - targetTime) > 1.3) && isFinite(targetTime) && directAudio.readyState >= 1) {
-                    directAudio.currentTime = targetTime;
-                }
-                if (state.isPlaying) {
-                    if (directAudio.paused) tryPlayDirectAudio();
-                } else {
-                    directAudio.pause();
-                    unlockBanner.classList.add('hidden');
-                }
-            } else if (activeEngine === 'fallback' && streamCore && coreReady) {
-                const localT = streamCore.getCurrentTime() || 0;
-                if (forceSeek || Math.abs(localT - targetTime) > 1.35) {
-                    streamCore.seekTo(targetTime, true);
-                }
-                const st = streamCore.getPlayerState();
-                if (state.isPlaying && st !== YT.PlayerState.PLAYING) {
-                    try { streamCore.unMute(); streamCore.setVolume(100); streamCore.playVideo(); } catch {}
-                } else if (!state.isPlaying && st === YT.PlayerState.PLAYING) {
-                    streamCore.pauseVideo();
-                }
+            if (loadedVideoId !== track.videoId) {
+                loadedVideoId = track.videoId;
+                playedIds.add(track.videoId);
+                try {
+                    mainPlayer.unMute();
+                    mainPlayer.setVolume(100);
+                    if (state.isPlaying) {
+                        mainPlayer.loadVideoById({ videoId: track.videoId, startSeconds: targetTime, suggestedQuality: 'hd1080' });
+                        mainPlayer.playVideo();
+                    } else {
+                        mainPlayer.cueVideoById({ videoId: track.videoId, startSeconds: targetTime, suggestedQuality: 'hd1080' });
+                    }
+                    enforceMain1080AndClean(mainPlayer);
+                } catch {}
+                syncBgPlayerToMain(true);
                 scheduleAutoplayCheck(state);
+                return;
             }
+
+            try {
+                const localT = mainPlayer.getCurrentTime() || 0;
+                if (forceSeek || Math.abs(localT - targetTime) > 1.45) {
+                    mainPlayer.seekTo(targetTime, true);
+                }
+                const st = mainPlayer.getPlayerState();
+                if (state.isPlaying && st !== YT.PlayerState.PLAYING) {
+                    mainPlayer.unMute();
+                    mainPlayer.setVolume(100);
+                    mainPlayer.playVideo();
+                } else if (!state.isPlaying && st === YT.PlayerState.PLAYING) {
+                    mainPlayer.pauseVideo();
+                }
+                enforceMain1080AndClean(mainPlayer);
+            } catch {}
+            syncBgPlayerToMain(false);
+            scheduleAutoplayCheck(state);
         }
 
         unlockBanner.addEventListener('click', () => {
-            primeAudioOnGesture();
             unlockBanner.classList.add('hidden');
-            if (activeEngine === 'direct') {
-                const t = getLiveTargetTime(roomState);
-                if (isFinite(t) && directAudio.readyState >= 1) directAudio.currentTime = t;
-                tryPlayDirectAudio();
-            } else if (activeEngine === 'fallback' && streamCore && coreReady) {
-                applyRoomStateToPlayer(roomState, true);
-                try { streamCore.unMute(); streamCore.setVolume(100); streamCore.playVideo(); } catch {}
+            if (mainPlayer && mainReady) {
+                try {
+                    const t = getLiveTargetTime(roomState);
+                    mainPlayer.unMute();
+                    mainPlayer.setVolume(100);
+                    mainPlayer.seekTo(t, true);
+                    mainPlayer.playVideo();
+                    enforceMain1080AndClean(mainPlayer);
+                } catch {}
             }
+            syncBgPlayerToMain(false);
         });
 
-        // --- LIVE SEARCH SUGGESTIONS WHILE TYPING (FAST JSONP — ZERO CORS BLOCK!) ---
+        // --- LANGUAGE-MATCHED RANDOM SHUFFLE (HINDI -> HINDI, ENGLISH -> ENGLISH) ---
+        function pickRandomQuery(lang) {
+            const pool = lang === 'Hindi' ? HINDI_RANDOM_QUERIES : ENGLISH_RANDOM_QUERIES;
+            let chosen = pool[Math.floor(Math.random() * pool.length)];
+            if (pool.length > 1 && chosen === lastRandomQuery) {
+                chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
+            }
+            lastRandomQuery = chosen;
+            return chosen;
+        }
+
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        async function playRandomLanguageShuffle() {
+            if (!isHost || isShufflingNext) return;
+            isShufflingNext = true;
+
+            try {
+                const currentTrack = roomState.queue[roomState.trackIndex];
+                const lang = detectTrackLanguage(currentTrack);
+                currentLangLabel = lang + ' Shuffle';
+                roomState.langLabel = currentLangLabel;
+
+                showToast('Shuffling random ' + lang + ' song...');
+
+                let chosen = null;
+                for (let attempt = 0; attempt < 2 && !chosen; attempt++) {
+                    const randomQuery = pickRandomQuery(lang);
+                    const results = await searchYouTubeVideos(randomQuery);
+                    const candidates = shuffleArray(results).filter((item) => {
+                        if (!item.videoId) return false;
+                        if (playedIds.has(item.videoId)) return false;
+                        if (lastSearchIds.has(item.videoId)) return false;
+                        const itemLang = detectTrackLanguage(item);
+                        return itemLang === lang;
+                    });
+                    if (candidates.length > 0) {
+                        chosen = candidates[0];
+                    } else {
+                        const relaxed = shuffleArray(results).filter((item) => item.videoId && !playedIds.has(item.videoId));
+                        if (relaxed.length > 0) chosen = relaxed[0];
+                    }
+                }
+
+                if (chosen) {
+                    const songObj = {
+                        id: 'trk-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+                        videoId: chosen.videoId,
+                        title: chosen.title,
+                        artist: chosen.artist,
+                        cover: chosen.cover
+                    };
+                    handleAdminAction({ action: 'ADD_SONG', song: songObj, playNow: true });
+                } else {
+                    showToast('Could not fetch next ' + lang + ' song, try Next again');
+                }
+            } finally {
+                isShufflingNext = false;
+            }
+        }
+
+        // --- LIVE SEARCH SUGGESTIONS (ONLY WHEN TYPING) ---
         function fetchLiveSuggestions(query) {
             return new Promise((resolve) => {
                 const cbName = '__ltSug_' + (++suggestSeq) + '_' + Date.now();
@@ -2022,7 +2176,7 @@
 
                 const timer = setTimeout(() => {
                     if (!finished) { finished = true; cleanup(); resolve([]); }
-                }, 2600);
+                }, 2500);
 
                 window[cbName] = (data) => {
                     if (finished) return;
@@ -2034,7 +2188,7 @@
                         for (const entry of data[1]) {
                             const txt = Array.isArray(entry) ? entry[0] : entry;
                             if (typeof txt === 'string' && txt.trim()) list.push(txt.trim());
-                            if (list.length >= 6) break;
+                            if (list.length >= 7) break;
                         }
                     }
                     resolve(list);
@@ -2048,7 +2202,7 @@
             });
         }
 
-        function renderSuggestionsDropdown(suggestions) {
+        function renderTypingSuggestions(suggestions) {
             if (!suggestions.length) {
                 searchDropdown.classList.add('hidden');
                 return;
@@ -2071,7 +2225,7 @@
             if (!isHost) return;
             const q = searchInput.value.trim();
             clearTimeout(suggestTimer);
-            if (q.length < 2 || /^https?:\/\//i.test(q)) {
+            if (!q || /^https?:\/\//i.test(q)) {
                 searchDropdown.classList.add('hidden');
                 return;
             }
@@ -2079,38 +2233,38 @@
             suggestTimer = setTimeout(async () => {
                 const sugs = await fetchLiveSuggestions(q);
                 if (reqId !== suggestSeq || searchInput.value.trim() !== q) return;
-                renderSuggestionsDropdown(sugs);
-            }, 220);
+                renderTypingSuggestions(sugs);
+            }, 180);
         });
 
-        // --- MULTI-MIRROR SONG SEARCH ---
+        // --- YOUTUBE SEARCH ---
         function parseMirrorResults(kind, data) {
             const list = [];
             if (kind === 'piped' && data && Array.isArray(data.items)) {
                 for (const item of data.items) {
                     if (item.type && item.type !== 'stream') continue;
-                    const key = extractStreamKey(item.url || '');
-                    if (!key) continue;
+                    const vid = extractVideoId(item.url || '');
+                    if (!vid) continue;
                     list.push({
-                        streamKey: key,
+                        videoId: vid,
                         title: cleanTrackTitle(item.title),
                         artist: cleanArtistName(item.uploaderName),
                         duration: item.duration > 0 ? item.duration : 0,
-                        cover: `https://i.ytimg.com/vi/${key}/hqdefault.jpg`
+                        cover: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
                     });
                     if (list.length >= 10) break;
                 }
             } else if (kind === 'inv' && Array.isArray(data)) {
                 for (const item of data) {
                     if (item.type && item.type !== 'video') continue;
-                    const key = item.videoId;
-                    if (!key || key.length !== 11) continue;
+                    const vid = item.videoId;
+                    if (!vid || vid.length !== 11) continue;
                     list.push({
-                        streamKey: key,
+                        videoId: vid,
                         title: cleanTrackTitle(item.title),
                         artist: cleanArtistName(item.author),
                         duration: item.lengthSeconds > 0 ? item.lengthSeconds : 0,
-                        cover: `https://i.ytimg.com/vi/${key}/hqdefault.jpg`
+                        cover: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
                     });
                     if (list.length >= 10) break;
                 }
@@ -2118,41 +2272,105 @@
             return list;
         }
 
-        async function searchTracksOnline(query) {
+        function parseYouTubeSearchHtml(html) {
+            const list = [];
+            const seen = new Set();
+            const closeTag = ';<' + '/script>';
+
+            try {
+                const startMarker = 'var ytInitialData = ';
+                const idx = html.indexOf(startMarker);
+                if (idx !== -1) {
+                    const start = idx + startMarker.length;
+                    const end = html.indexOf(closeTag, start);
+                    if (end !== -1) {
+                        const data = JSON.parse(html.slice(start, end));
+                        const sections = data && data.contents && data.contents.twoColumnSearchResultsRenderer &&
+                            data.contents.twoColumnSearchResultsRenderer.primaryContents &&
+                            data.contents.twoColumnSearchResultsRenderer.primaryContents.sectionListRenderer &&
+                            data.contents.twoColumnSearchResultsRenderer.primaryContents.sectionListRenderer.contents || [];
+                        for (const sec of sections) {
+                            const items = sec && sec.itemSectionRenderer && sec.itemSectionRenderer.contents || [];
+                            for (const it of items) {
+                                const vr = it.videoRenderer;
+                                if (!vr || !vr.videoId || seen.has(vr.videoId)) continue;
+                                seen.add(vr.videoId);
+                                const title = vr.title && vr.title.runs ? vr.title.runs.map((r) => r.text).join('') : 'Video Track';
+                                const author = vr.ownerText && vr.ownerText.runs && vr.ownerText.runs[0] ? vr.ownerText.runs[0].text : 'Music';
+                                list.push({
+                                    videoId: vr.videoId,
+                                    title: cleanTrackTitle(title),
+                                    artist: cleanArtistName(author),
+                                    duration: 0,
+                                    cover: `https://i.ytimg.com/vi/${vr.videoId}/hqdefault.jpg`
+                                });
+                                if (list.length >= 10) return list;
+                            }
+                        }
+                    }
+                }
+            } catch {}
+
+            const re = /"videoRenderer":\{"videoId":"([a-zA-Z0-9_-]{11})".*?"title":\{"runs":\[\{"text":"([^"]+)"\}/g;
+            let m;
+            while ((m = re.exec(html)) !== null && list.length < 10) {
+                if (seen.has(m[1])) continue;
+                seen.add(m[1]);
+                list.push({
+                    videoId: m[1],
+                    title: cleanTrackTitle(m[2].replace(/\\u0026/g, '&').replace(/\\"/g, '"')),
+                    artist: 'Music',
+                    duration: 0,
+                    cover: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`
+                });
+            }
+            return list;
+        }
+
+        async function searchYouTubeViaRelays(query) {
+            const ytUrl = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query);
+            const relays = [
+                'https://api.allorigins.win/raw?url=' + encodeURIComponent(ytUrl),
+                'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(ytUrl),
+                'https://corsproxy.io/?' + encodeURIComponent(ytUrl)
+            ];
+            const tasks = relays.map(async (u) => {
+                const html = await fetchTextTimeout(u, 6000);
+                const parsed = parseYouTubeSearchHtml(html);
+                if (!parsed.length) throw new Error('no videos');
+                return parsed;
+            });
+            try {
+                return await firstSuccess(tasks);
+            } catch {
+                return [];
+            }
+        }
+
+        async function searchYouTubeVideos(query) {
             const trimmed = query.trim();
 
-            if (/^https?:\/\/.+\.(mp3|m4a|ogg|wav)(\?.*)?$/i.test(trimmed)) {
-                return [{
-                    streamKey: 'url-' + Date.now(),
-                    directUrl: trimmed,
-                    title: 'Direct Audio Track',
-                    artist: 'Online Stream',
-                    duration: 0,
-                    cover: ''
-                }];
-            }
-
-            const directKey = extractStreamKey(trimmed);
-            if (directKey) {
-                let title = 'Audio Track', artist = 'Live Stream';
+            const directId = extractVideoId(trimmed);
+            if (directId) {
+                let title = 'Music Video', artist = 'Music';
                 try {
-                    const meta = await fetchWithTimeout(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${directKey}`, 3500);
+                    const meta = await fetchJsonTimeout(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${directId}`, 3500);
                     if (meta && meta.title) title = cleanTrackTitle(meta.title);
                     if (meta && meta.author_name) artist = cleanArtistName(meta.author_name);
                 } catch {}
                 return [{
-                    streamKey: directKey, title, artist, duration: 0,
-                    cover: `https://i.ytimg.com/vi/${directKey}/hqdefault.jpg`
+                    videoId: directId, title, artist, duration: 0,
+                    cover: `https://i.ytimg.com/vi/${directId}/hqdefault.jpg`
                 }];
             }
 
             if (OPTIONAL_SEARCH_KEY) {
                 try {
                     const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(trimmed)}&key=${encodeURIComponent(OPTIONAL_SEARCH_KEY)}`;
-                    const data = await fetchWithTimeout(url, 5000);
+                    const data = await fetchJsonTimeout(url, 4800);
                     if (data && Array.isArray(data.items) && data.items.length) {
                         return data.items.map((it) => ({
-                            streamKey: it.id.videoId,
+                            videoId: it.id.videoId,
                             title: cleanTrackTitle(it.snippet.title),
                             artist: cleanArtistName(it.snippet.channelTitle),
                             duration: 0,
@@ -2162,24 +2380,27 @@
                 } catch {}
             }
 
-            const q = encodeURIComponent(trimmed + ' song');
-            for (let i = 0; i < MIRRORS.length; i += 4) {
-                const batch = MIRRORS.slice(i, i + 4);
-                const tasks = batch.map(async (m) => {
-                    const endpoint = m.kind === 'piped'
-                        ? `${m.url}/search?q=${q}&filter=all`
-                        : `${m.url}/api/v1/search?q=${q}&type=video`;
-                    const raw = await fetchWithTimeout(endpoint, 5200);
-                    const parsed = parseMirrorResults(m.kind, raw);
-                    if (!parsed.length) throw new Error('empty');
-                    return parsed;
-                });
-                try {
-                    const winner = await firstSuccess(tasks);
-                    if (winner && winner.length) return winner;
-                } catch {}
+            const q = encodeURIComponent(trimmed);
+            const mirrorTasks = MIRRORS.slice(0, 5).map(async (m) => {
+                const endpoint = m.kind === 'piped'
+                    ? `${m.url}/search?q=${q}&filter=all`
+                    : `${m.url}/api/v1/search?q=${q}&type=video`;
+                const raw = await fetchJsonTimeout(endpoint, 4200);
+                const parsed = parseMirrorResults(m.kind, raw);
+                if (!parsed.length) throw new Error('empty');
+                return parsed;
+            });
+
+            const directHtmlTask = searchYouTubeViaRelays(trimmed).then((res) => {
+                if (!res.length) throw new Error('empty');
+                return res;
+            });
+
+            try {
+                return await firstSuccess([...mirrorTasks, directHtmlTask]);
+            } catch {
+                return [];
             }
-            return [];
         }
 
         function renderSearchDropdown(results) {
@@ -2187,13 +2408,13 @@
             searchDropdown.classList.remove('hidden');
 
             if (!results.length) {
-                searchDropdown.innerHTML = '<div class="search-state">No songs found right now.<br>Try another keyword or paste a song link.</div>';
+                searchDropdown.innerHTML = '<div class="search-state">No songs found. Try another keyword.</div>';
                 return;
             }
 
             const lbl = document.createElement('div');
             lbl.className = 'dropdown-section-label';
-            lbl.textContent = 'Tracks';
+            lbl.textContent = 'Results';
             searchDropdown.appendChild(lbl);
 
             results.forEach((item) => {
@@ -2202,7 +2423,7 @@
                 row.innerHTML = `
                     <div class="result-left">
                         <div class="result-thumb">
-                            ${item.cover ? `<img src="${escapeHtml(item.cover)}" alt="" loading="lazy">` : '<i class="fas fa-music" style="margin:12px;color:#c4b5fd;"></i>'}
+                            <img src="${escapeHtml(item.cover)}" alt="" loading="lazy">
                         </div>
                         <div class="result-info">
                             <div class="result-title">${escapeHtml(item.title)}</div>
@@ -2210,45 +2431,36 @@
                         </div>
                     </div>
                     <div class="result-actions">
-                        <button class="mini-btn add-btn" type="button" title="Add to queue"><i class="fas fa-plus"></i></button>
                         <button class="mini-btn play-btn" type="button" title="Play now"><i class="fas fa-play"></i></button>
                     </div>
                 `;
 
-                const pickTrack = (playNow) => {
+                const playSelected = () => {
                     if (!isHost) return;
-                    primeAudioOnGesture();
                     const songObj = {
                         id: 'trk-' + Date.now() + '-' + Math.floor(Math.random() * 999),
-                        streamKey: item.streamKey,
-                        directUrl: item.directUrl || '',
+                        videoId: item.videoId,
                         title: item.title,
                         artist: item.artist,
                         cover: item.cover
                     };
-                    if (playNow) {
-                        const detected = detectMoodFromTrack(songObj);
-                        activeMoodLabel = detected + ' Vibe';
-                        roomState.mood = activeMoodLabel;
-                        // Seed related pool with remaining search results for smooth mood auto-shuffle
-                        const others = results.filter((r) => r.streamKey !== item.streamKey);
-                        relatedPool = others.concat(relatedPool).slice(0, 18);
-                    }
-                    handleAdminAction({ action: 'ADD_SONG', song: songObj, playNow });
+                    lastSearchIds = new Set(results.map((r) => r.videoId));
+                    const detectedLang = detectTrackLanguage(songObj);
+                    currentLangLabel = detectedLang + ' Shuffle';
+                    roomState.langLabel = currentLangLabel;
+
+                    handleAdminAction({ action: 'ADD_SONG', song: songObj, playNow: true });
                     searchDropdown.classList.add('hidden');
                     searchInput.value = '';
-                    showToast(playNow ? ('Playing: ' + item.title) : ('Added to queue: ' + item.title));
                 };
 
-                row.querySelector('.add-btn').addEventListener('click', (e) => { e.stopPropagation(); pickTrack(false); });
-                row.querySelector('.play-btn').addEventListener('click', (e) => { e.stopPropagation(); pickTrack(true); });
-                row.addEventListener('click', () => pickTrack(true));
+                row.querySelector('.play-btn').addEventListener('click', (e) => { e.stopPropagation(); playSelected(); });
+                row.addEventListener('click', playSelected);
                 searchDropdown.appendChild(row);
             });
         }
 
         async function runTrackSearch(query) {
-            primeAudioOnGesture();
             clearTimeout(suggestTimer);
             suggestSeq++;
             const q = (query || '').trim();
@@ -2258,14 +2470,14 @@
             searchDropdown.classList.remove('hidden');
             searchDropdown.innerHTML = '<div class="search-state"><i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>Searching...</div>';
 
-            const results = await searchTracksOnline(q);
+            const results = await searchYouTubeVideos(q);
             searchBtn.disabled = false;
             renderSearchDropdown(results);
         }
 
         searchForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            if (!isHost) return showToast('Only room admin can search and play songs');
+            if (!isHost) return showToast('Only room admin can search songs');
             runTrackSearch(searchInput.value);
         });
 
@@ -2273,21 +2485,21 @@
             if (!searchWrap.contains(e.target)) searchDropdown.classList.add('hidden');
         });
 
-        // Admin Mood Cycle Button (Auto -> Sad -> Chill -> Romantic -> Lofi -> Hype)
-        moodPill.addEventListener('click', () => {
+        // Admin Language Shuffle Mode Toggle
+        langPill.addEventListener('click', () => {
             if (!isHost) return;
-            const nextIdx = (MOOD_LIST.indexOf(selectedMoodMode) + 1) % MOOD_LIST.length;
-            selectedMoodMode = MOOD_LIST[nextIdx];
-            activeMoodLabel = selectedMoodMode === 'Auto' ? 'Auto Vibe' : (selectedMoodMode + ' Vibe');
-            roomState.mood = activeMoodLabel;
-            moodText.textContent = activeMoodLabel;
-            relatedPool = []; // Refresh next shuffle picks for new mood
+            const nextIdx = (LANG_MODES.indexOf(selectedLangMode) + 1) % LANG_MODES.length;
+            selectedLangMode = LANG_MODES[nextIdx];
+            currentLangLabel = selectedLangMode === 'Auto' ? 'Auto Shuffle' : (selectedLangMode + ' Only');
+            roomState.langLabel = currentLangLabel;
+            langText.textContent = currentLangLabel;
             broadcastHostState(false);
-            showToast('Shuffle mood: ' + activeMoodLabel);
+            showToast('Auto-shuffle: ' + currentLangLabel);
         });
 
-        // --- LIVE-TO-LIVE TRANSPARENT CHAT ---
+        // --- LIVE-TO-LIVE TRANSPARENT CHAT (ONLY HUMAN CONVERSATIONS) ---
         function appendChatLine(msgObj) {
+            if (!msgObj || msgObj.system || !msgObj.text) return;
             if (msgObj.id) {
                 if (seenMsgIds.has(msgObj.id)) return;
                 seenMsgIds.add(msgObj.id);
@@ -2298,17 +2510,12 @@
             }
 
             const line = document.createElement('div');
-            if (msgObj.system) {
-                line.className = 'chat-line system';
-                line.textContent = msgObj.text;
-            } else {
-                const isMine = currentUser && msgObj.senderId === currentUser.id;
-                line.className = 'chat-line' + (isMine ? ' mine' : '');
-                line.innerHTML = `
-                    <span class="msg-sender">${escapeHtml(msgObj.sender)}${msgObj.isAdmin ? ' ★' : ''}</span>
-                    <span class="msg-body">${escapeHtml(msgObj.text)}</span>
-                `;
-            }
+            const isMine = currentUser && msgObj.senderId === currentUser.id;
+            line.className = 'chat-line' + (isMine ? ' mine' : '');
+            line.innerHTML = `
+                <span class="msg-sender">${escapeHtml(msgObj.sender)}${msgObj.isAdmin ? ' ★' : ''}</span>
+                <span class="msg-body">${escapeHtml(msgObj.text)}</span>
+            `;
             chatStream.appendChild(line);
 
             while (chatStream.children.length > 32) {
@@ -2345,15 +2552,18 @@
             publishRelay({ type: 'CHAT', msg: msgObj });
         });
 
-        // --- VIEW ROUTER & TEMPORARY NAME ENTRY ---
+        // --- VIEW ROUTER & TEMPORARY NAME LOGIN ---
         function setView(viewName) {
+            setChatTypingMode(false);
             authView.classList.toggle('hidden', viewName !== 'auth');
             lobbyView.classList.toggle('hidden', viewName !== 'lobby');
             roomView.classList.toggle('hidden', viewName !== 'room');
             topBar.classList.toggle('hidden', viewName !== 'lobby');
 
             if (viewName !== 'room') {
-                fullThumbLayer.classList.remove('active');
+                showVideoCanvasLayers(false);
+            } else {
+                applyLockedVideoDimensions();
             }
 
             if (currentUser) {
@@ -2364,7 +2574,6 @@
         }
 
         function enterWithTempUser(name, isGuest) {
-            primeAudioOnGesture();
             currentUser = {
                 id: 'u-' + Date.now() + '-' + Math.floor(Math.random() * 9999),
                 name: name,
@@ -2399,7 +2608,7 @@
             listenerRolePill.classList.toggle('hidden', isHost);
             adminControls.classList.toggle('hidden', !isHost);
             listenerControls.classList.toggle('hidden', isHost);
-            moodPill.classList.toggle('readonly', !isHost);
+            langPill.classList.toggle('readonly', !isHost);
             seekBar.disabled = !isHost;
             emptyStageText.textContent = isHost
                 ? 'Search a song from the top right to start'
@@ -2423,20 +2632,15 @@
             const now = Date.now();
             Object.keys(membersMap).forEach((uid) => {
                 if (uid !== currentUser.id && (now - membersMap[uid].lastSeen) > 16000) {
-                    const goneName = membersMap[uid].name;
                     delete membersMap[uid];
-                    const sysMsg = { id: 'sys-' + Date.now() + '-' + uid, system: true, text: goneName + ' disconnected' };
-                    appendChatLine(sysMsg);
-                    publishRelay({ type: 'CHAT', msg: sysMsg });
                 }
             });
             roomMembers = Object.values(membersMap).sort((a, b) => (b.isHost ? 1 : 0) - (a.isHost ? 1 : 0));
             renderMembers();
         }
 
-        function setSyncBadge(text, ready) {
-            syncStatusText.textContent = text;
-            syncDot.classList.toggle('warn', !ready);
+        function setSyncOnline(online) {
+            syncDot.classList.toggle('warn', !online);
         }
 
         function broadcastHostState(forceSeek = false) {
@@ -2467,7 +2671,7 @@
                 roomState.currentTime = Math.max(0, Number(cmd.time) || 0);
             } else if (cmd.action === 'NEXT') {
                 if (!hasSongs) return showToast('Search and pick a song first');
-                playNextMoodShuffle();
+                playRandomLanguageShuffle();
                 return;
             } else if (cmd.action === 'PREV') {
                 if (!hasSongs) return;
@@ -2494,7 +2698,7 @@
 
         function connectRelayClient(onConnected) {
             if (typeof mqtt === 'undefined') {
-                showToast('Live relay library failed to load');
+                showToast('Live relay failed to load, refresh page');
                 return null;
             }
             const clientId = 'vsh_' + Math.random().toString(16).slice(2, 10) + '_' + Date.now().toString(36);
@@ -2513,36 +2717,33 @@
                     onConnected(client);
                 } else if (roomTopic) {
                     client.subscribe(roomTopic);
-                    setSyncBadge(isHost ? 'Admin' : 'Synced', true);
+                    setSyncOnline(true);
                 }
             });
 
-            client.on('offline', () => {
-                setSyncBadge('Reconnecting...', false);
-            });
-
+            client.on('offline', () => setSyncOnline(false));
             return client;
         }
 
         // --- CREATE ROOM ---
         createRoomBtn.addEventListener('click', () => {
-            primeAudioOnGesture();
+            initVideoPlayers();
             createRoomBtn.disabled = true;
             const code = generateRoomCode();
             roomCode = code;
             roomTopic = TOPIC_PREFIX + code;
             isHost = true;
             seenMsgIds.clear();
-            playedKeys.clear();
-            relatedPool = [];
-            selectedMoodMode = 'Auto';
-            activeMoodLabel = 'Auto Vibe';
-            loadedStreamKey = null;
+            playedIds.clear();
+            lastSearchIds.clear();
+            selectedLangMode = 'Auto';
+            currentLangLabel = 'Auto Shuffle';
+            loadedVideoId = null;
 
             membersMap = {};
             membersMap[currentUser.id] = { id: currentUser.id, name: currentUser.name, isHost: true, lastSeen: Date.now() };
             roomMembers = [membersMap[currentUser.id]];
-            roomState = { queue: [], trackIndex: -1, isPlaying: false, currentTime: 0, mood: 'Auto Vibe', updatedAt: Date.now() };
+            roomState = { queue: [], trackIndex: -1, isPlaying: false, currentTime: 0, langLabel: 'Auto Shuffle', updatedAt: Date.now() };
 
             const timeout = setTimeout(() => {
                 if (!relayClient || !relayClient.connected) {
@@ -2561,9 +2762,8 @@
                         return leaveRoom(true);
                     }
                     enterRoomUI(code);
-                    setSyncBadge('Admin', true);
+                    setSyncOnline(true);
                     applyRoomStateToPlayer(roomState, true);
-                    appendChatLine({ id: 'sys-init', system: true, text: 'Room ' + code + ' is live • You are Admin' });
                     showToast('Room created: ' + code);
 
                     clearInterval(heartbeatTimer);
@@ -2590,11 +2790,7 @@
                         };
                         rebuildMembersArray();
                         broadcastHostState(true);
-                        if (isNew) {
-                            const sysMsg = { id: 'join-' + data.user.id + '-' + Date.now(), system: true, text: data.user.name + ' joined' };
-                            appendChatLine(sysMsg);
-                            publishRelay({ type: 'CHAT', msg: sysMsg });
-                        }
+                        if (isNew) showToast(data.user.name + ' joined');
                     } else if (data.type === 'ALIVE' && data.userId && membersMap[data.userId]) {
                         membersMap[data.userId].lastSeen = Date.now();
                     } else if (data.type === 'LEAVE' && data.userId && membersMap[data.userId]) {
@@ -2602,9 +2798,7 @@
                         delete membersMap[data.userId];
                         rebuildMembersArray();
                         broadcastHostState(false);
-                        const sysMsg = { id: 'left-' + data.userId + '-' + Date.now(), system: true, text: leftName + ' left' };
-                        appendChatLine(sysMsg);
-                        publishRelay({ type: 'CHAT', msg: sysMsg });
+                        showToast(leftName + ' left');
                     } else if (data.type === 'REQ_SYNC') {
                         broadcastHostState(true);
                     } else if (data.type === 'CHAT' && data.msg) {
@@ -2616,7 +2810,7 @@
 
         // --- JOIN ROOM ---
         joinRoomBtn.addEventListener('click', () => {
-            primeAudioOnGesture();
+            initVideoPlayers();
             const code = joinCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             if (code.length < 4) return showToast('Enter a valid 6-character code');
 
@@ -2625,7 +2819,7 @@
             roomTopic = TOPIC_PREFIX + code;
             isHost = false;
             seenMsgIds.clear();
-            loadedStreamKey = null;
+            loadedVideoId = null;
 
             let joinedConfirmed = false;
 
@@ -2667,7 +2861,7 @@
                             clearInterval(joinRetryTimer);
                             joinRoomBtn.disabled = false;
                             enterRoomUI(code);
-                            setSyncBadge('Synced', true);
+                            setSyncOnline(true);
                             showToast('Joined room ' + code);
 
                             clearInterval(aliveTimer);
@@ -2718,18 +2912,17 @@
         }
 
         function leaveRoom(silent = false) {
+            setChatTypingMode(false);
             clearInterval(heartbeatTimer);
             clearInterval(aliveTimer);
             clearInterval(joinRetryTimer);
             clearInterval(uiTimer);
             clearTimeout(suggestTimer);
-            loadToken++;
-            stopAllEngines();
-            setFullScreenThumbnail('', '');
+            stopVideoPlayers();
             unlockBanner.classList.add('hidden');
             searchDropdown.classList.add('hidden');
             chatStream.innerHTML = '<div class="chat-spacer"></div>';
-            loadedStreamKey = null;
+            loadedVideoId = null;
 
             if (relayClient) {
                 if (relayClient.connected && roomTopic && currentUser) {
@@ -2746,8 +2939,8 @@
             roomCode = '';
             membersMap = {};
             roomMembers = [];
-            relatedPool = [];
-            playedKeys.clear();
+            playedIds.clear();
+            lastSearchIds.clear();
 
             if (currentUser) setView('lobby');
             if (!silent) showToast('Left the room');
@@ -2772,26 +2965,25 @@
                 .catch(() => showToast('Room code: ' + roomCode));
         });
 
-        playPauseBtn.addEventListener('click', () => {
-            primeAudioOnGesture();
-            handleAdminAction({ action: 'TOGGLE_PLAY' });
-        });
-        prevBtn.addEventListener('click', () => {
-            primeAudioOnGesture();
-            handleAdminAction({ action: 'PREV' });
-        });
-        nextBtn.addEventListener('click', () => {
-            primeAudioOnGesture();
-            handleAdminAction({ action: 'NEXT' });
-        });
+        playPauseBtn.addEventListener('click', () => handleAdminAction({ action: 'TOGGLE_PLAY' }));
+        prevBtn.addEventListener('click', () => handleAdminAction({ action: 'PREV' }));
+        nextBtn.addEventListener('click', () => handleAdminAction({ action: 'NEXT' }));
         resyncBtn.addEventListener('click', () => {
             handleAdminAction({ action: 'REQUEST_SYNC' });
             showToast('Synced everyone');
         });
 
         listenerResyncBtn.addEventListener('click', () => {
-            primeAudioOnGesture();
             publishRelay({ type: 'REQ_SYNC', userId: currentUser.id });
+            if (mainPlayer && mainReady) {
+                try {
+                    mainPlayer.unMute();
+                    mainPlayer.setVolume(100);
+                    mainPlayer.playVideo();
+                    enforceMain1080AndClean(mainPlayer);
+                } catch {}
+            }
+            syncBgPlayerToMain(false);
             showToast('Sync requested');
         });
 
